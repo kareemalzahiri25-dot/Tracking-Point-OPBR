@@ -8,7 +8,6 @@ import {
   SlidersHorizontal,
   X,
 } from "lucide-react";
-import { MEDAL_LIBRARY } from "../../assets/medals/library";
 import {
   TAG_CATEGORY_LABELS,
   filterCatalogMedals,
@@ -25,14 +24,18 @@ interface MedalGalleryViewProps {
   currentMedalKey?: string | null;
   busy: boolean;
   onSelectMedal: (medalKey: string) => void;
-  onBack: () => void;
+  onClose?: () => void;
+  onRestoreDefault?: () => void;
+  onRemovePhoto?: () => void;
 }
 
 export function MedalGalleryView({
   currentMedalKey,
   busy,
   onSelectMedal,
-  onBack,
+  onClose,
+  onRestoreDefault,
+  onRemovePhoto,
 }: MedalGalleryViewProps) {
   const [catalog, setCatalog] = useState<MedalCatalog | null>(() =>
     getCachedMedalCatalog(),
@@ -100,16 +103,8 @@ export function MedalGalleryView({
     });
   }, [catalog, activeCategory, tagSearch]);
 
-  const filteredLocal = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return MEDAL_LIBRARY;
-    return MEDAL_LIBRARY.filter((item) =>
-      item.label.toLowerCase().includes(q),
-    );
-  }, [query]);
-
   const filteredCatalog = useMemo(() => {
-    if (!catalog || kind === "local") return [];
+    if (!catalog) return [];
     return filterCatalogMedals(catalog.medals, catalog.affect_types, {
       query,
       kind,
@@ -143,7 +138,7 @@ export function MedalGalleryView({
 
   const kindCounts = useMemo(() => {
     if (!catalog) {
-      return { all: 0, normal: 0, event: 0, local: MEDAL_LIBRARY.length };
+      return { all: 0, normal: 0, event: 0 };
     }
     let eventCount = 0;
     for (const m of catalog.medals) {
@@ -153,7 +148,6 @@ export function MedalGalleryView({
       all: catalog.medals.length,
       normal: catalog.medals.length - eventCount,
       event: eventCount,
-      local: MEDAL_LIBRARY.length,
     };
   }, [catalog]);
 
@@ -198,7 +192,6 @@ export function MedalGalleryView({
             { id: "all", label: "Semua", count: kindCounts.all },
             { id: "normal", label: "Normal", count: kindCounts.normal },
             { id: "event", label: "Event", count: kindCounts.event },
-            { id: "local", label: "Lokal", count: kindCounts.local },
           ] as { id: MedalKindFilter; label: string; count: number }[]
         ).map((tab) => {
           const active = kind === tab.id;
@@ -230,68 +223,66 @@ export function MedalGalleryView({
         })}
       </div>
 
-      {/* Trait & Tag Filter Controls (hidden for Local 12 PNG set) */}
-      {kind !== "local" && (
-        <div className="mt-2.5 flex flex-wrap items-center gap-2">
-          <div className="min-w-[160px] flex-1">
-            <select
-              aria-label="Filter berdasarkan efek atau trait"
-              value={affectTypeId ?? ""}
-              onChange={(e) =>
-                setAffectTypeId(e.target.value ? Number(e.target.value) : null)
-              }
-              disabled={!catalog}
-              className="min-h-10 w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 text-[13px] font-medium text-[var(--text)] disabled:opacity-50"
-            >
-              <option value="">Semua efek / trait</option>
-              {catalog?.affect_types.map((aff) => (
-                <option key={aff.id} value={aff.id}>
-                  {aff.name}
-                </option>
-              ))}
-            </select>
-          </div>
+      {/* Trait & Tag Filter Controls */}
+      <div className="mt-2.5 flex flex-wrap items-center gap-2">
+        <div className="min-w-[160px] flex-1">
+          <select
+            aria-label="Filter berdasarkan efek atau trait"
+            value={affectTypeId ?? ""}
+            onChange={(e) =>
+              setAffectTypeId(e.target.value ? Number(e.target.value) : null)
+            }
+            disabled={!catalog}
+            className="min-h-10 w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 text-[13px] font-medium text-[var(--text)] disabled:opacity-50"
+          >
+            <option value="">Semua efek / trait</option>
+            {catalog?.affect_types.map((aff) => (
+              <option key={aff.id} value={aff.id}>
+                {aff.name}
+              </option>
+            ))}
+          </select>
+        </div>
 
+        <button
+          type="button"
+          disabled={!catalog}
+          aria-expanded={tagPanelOpen}
+          onClick={() => setTagPanelOpen((v) => !v)}
+          className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-[10px] border px-3 text-[13px] font-medium disabled:opacity-50 ${
+            tagPanelOpen || selectedTagIds.length > 0
+              ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
+              : "border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:border-[var(--border-hover)]"
+          }`}
+        >
+          <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden />
+          <span>Tag</span>
+          {selectedTagIds.length > 0 && (
+            <span className="num rounded-full bg-[var(--accent)] px-1.5 py-0.5 text-[11px] font-semibold leading-none text-[var(--on-accent)]">
+              {selectedTagIds.length}
+            </span>
+          )}
+          {tagPanelOpen ? (
+            <ChevronUp className="h-3.5 w-3.5" aria-hidden />
+          ) : (
+            <ChevronDown className="h-3.5 w-3.5" aria-hidden />
+          )}
+        </button>
+
+        {hasAnyFilter && (
           <button
             type="button"
-            disabled={!catalog}
-            aria-expanded={tagPanelOpen}
-            onClick={() => setTagPanelOpen((v) => !v)}
-            className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-[10px] border px-3 text-[13px] font-medium disabled:opacity-50 ${
-              tagPanelOpen || selectedTagIds.length > 0
-                ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
-                : "border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:border-[var(--border-hover)]"
-            }`}
+            onClick={resetFilters}
+            className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-[10px] px-2.5 text-[13px] font-medium text-[var(--dim)] hover:bg-[var(--surface2)] hover:text-[var(--text)]"
           >
-            <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden />
-            <span>Tag</span>
-            {selectedTagIds.length > 0 && (
-              <span className="num rounded-full bg-[var(--accent)] px-1.5 py-0.5 text-[11px] font-semibold leading-none text-[var(--on-accent)]">
-                {selectedTagIds.length}
-              </span>
-            )}
-            {tagPanelOpen ? (
-              <ChevronUp className="h-3.5 w-3.5" aria-hidden />
-            ) : (
-              <ChevronDown className="h-3.5 w-3.5" aria-hidden />
-            )}
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden />
+            Reset
           </button>
-
-          {hasAnyFilter && (
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-[10px] px-2.5 text-[13px] font-medium text-[var(--dim)] hover:bg-[var(--surface2)] hover:text-[var(--text)]"
-            >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden />
-              Reset
-            </button>
-          )}
-        </div>
-      )}
+        )}
+      </div>
 
       {/* Selected tag pills */}
-      {kind !== "local" && selectedTagIds.length > 0 && (
+      {selectedTagIds.length > 0 && (
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
           {selectedTagIds.map((tid) => {
             const tag = tagsById.get(tid);
@@ -313,7 +304,7 @@ export function MedalGalleryView({
       )}
 
       {/* Collapsible Tag Panel */}
-      {kind !== "local" && tagPanelOpen && catalog && (
+      {tagPanelOpen && catalog && (
         <div className="mt-2.5 rounded-[12px] border border-[var(--border)] bg-[var(--surface2)]/60 p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-[12px] font-semibold text-[var(--dim)]">
@@ -382,70 +373,16 @@ export function MedalGalleryView({
       {/* Results count */}
       <div className="mt-3 flex items-center justify-between gap-2">
         <p className="num text-[12px] font-medium text-[var(--dim)]" aria-live="polite">
-          {kind === "local"
-            ? `${filteredLocal.length} medal lokal`
-            : loading
-              ? "Memuat katalog medal…"
-              : error
-                ? "Gagal memuat katalog"
-                : `Menampilkan ${displayedCatalog.length} dari ${filteredCatalog.length} medal`}
+          {loading
+            ? "Memuat katalog medal…"
+            : error
+              ? "Gagal memuat katalog"
+              : `Menampilkan ${displayedCatalog.length} dari ${filteredCatalog.length} medal`}
         </p>
       </div>
 
       {/* Main Content States */}
-      {kind === "local" ? (
-        filteredLocal.length === 0 ? (
-          <div className="py-10 text-center">
-            <p className="text-[13px] text-[var(--dim)]">
-              Tidak ada medal lokal yang cocok.
-            </p>
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="mt-2 rounded-full border border-[var(--border)] px-4 text-[13px] font-medium text-[var(--text)] hover:bg-[var(--surface2)]"
-            >
-              Reset filter
-            </button>
-          </div>
-        ) : (
-          <div className="mt-2 grid max-h-[52dvh] grid-cols-3 gap-2 overflow-y-auto pr-0.5 sm:grid-cols-4 md:grid-cols-5">
-            {filteredLocal.map((item) => {
-              const selected = currentMedalKey === item.key;
-              return (
-                <button
-                  key={item.key}
-                  type="button"
-                  disabled={busy}
-                  aria-pressed={selected}
-                  onClick={() => onSelectMedal(item.key)}
-                  className={`relative flex flex-col items-center gap-1.5 rounded-[12px] border p-2 text-center transition-colors ${
-                    selected
-                      ? "border-[var(--accent)] bg-[var(--accent-soft)]"
-                      : "border-[var(--border)] bg-[var(--surface2)]/50 hover:border-[var(--border-hover)]"
-                  }`}
-                >
-                  <img
-                    src={item.src}
-                    alt={item.label}
-                    className="h-14 w-14 object-contain sm:h-16 sm:w-16"
-                  />
-                  <span className="line-clamp-2 text-[11px] font-medium leading-tight text-[var(--text)]">
-                    {item.label}
-                  </span>
-                  {selected && (
-                    <span
-                      aria-hidden
-                      className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--on-accent)]"
-                    >
-                      <Check className="h-3 w-3" aria-hidden />
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        )
-      ) : loading ? (
+      {loading ? (
         <div
           aria-busy="true"
           aria-label="Memuat gambar medal"
@@ -469,22 +406,13 @@ export function MedalGalleryView({
           <p className="text-[13px] font-medium text-[var(--danger)]">
             {error}
           </p>
-          <div className="mt-3 flex justify-center gap-2">
-            <button
-              type="button"
-              onClick={fetchCatalog}
-              className="rounded-full bg-[var(--accent)] px-4 text-[13px] font-semibold text-[var(--on-accent)]"
-            >
-              Coba lagi
-            </button>
-            <button
-              type="button"
-              onClick={() => setKind("local")}
-              className="rounded-full border border-[var(--border)] px-4 text-[13px] font-medium text-[var(--text)]"
-            >
-              Pakai medal lokal
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={fetchCatalog}
+            className="mt-3 rounded-full bg-[var(--accent)] px-4 text-[13px] font-semibold text-[var(--on-accent)]"
+          >
+            Coba lagi
+          </button>
         </div>
       ) : filteredCatalog.length === 0 ? (
         <div className="py-10 text-center">
@@ -503,7 +431,7 @@ export function MedalGalleryView({
           </button>
         </div>
       ) : (
-        <div className="mt-2 max-h-[52dvh] overflow-y-auto pr-0.5">
+        <div className="mt-2 max-h-[54dvh] overflow-y-auto pr-0.5">
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6">
             {displayedCatalog.map((item) => {
               const selected = currentMedalKey === item.icon;
@@ -567,18 +495,44 @@ export function MedalGalleryView({
       )}
 
       {/* Footer */}
-      <div className="mt-3 flex items-center justify-between gap-2 border-t border-[var(--border)] pt-2">
-        <p className="text-[11px] text-[var(--dim)]">
-          Arahkan kursor pada medal untuk melihat efek trait uniknya.
-        </p>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={onBack}
-          className="px-3 text-sm font-medium text-[var(--dim)] hover:text-[var(--text)]"
-        >
-          Kembali
-        </button>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {onRestoreDefault && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={onRestoreDefault}
+              className="px-2 text-[13px] font-medium text-[var(--accent)] hover:opacity-80 disabled:opacity-50"
+            >
+              Kembalikan awal
+            </button>
+          )}
+          {onRemovePhoto && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={onRemovePhoto}
+              className="px-2 text-[13px] font-medium text-[var(--danger)] hover:opacity-80 disabled:opacity-50"
+            >
+              Hapus foto
+            </button>
+          )}
+          {!onRestoreDefault && !onRemovePhoto && (
+            <p className="text-[11px] text-[var(--dim)]">
+              Arahkan kursor pada medal untuk melihat efek trait uniknya.
+            </p>
+          )}
+        </div>
+        {onClose && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onClose}
+            className="px-3 text-sm font-medium text-[var(--dim)] hover:text-[var(--text)]"
+          >
+            Tutup
+          </button>
+        )}
       </div>
     </div>
   );

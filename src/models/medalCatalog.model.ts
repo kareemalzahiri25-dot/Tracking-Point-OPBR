@@ -31,7 +31,7 @@ export interface MedalCatalog {
   medals: MedalCatalogItem[];
 }
 
-export type MedalKindFilter = "all" | "normal" | "event" | "local";
+export type MedalKindFilter = "all" | "normal" | "event";
 
 export const TAG_CATEGORY_LABELS: Record<number, string> = {
   1: "Arc / Laut",
