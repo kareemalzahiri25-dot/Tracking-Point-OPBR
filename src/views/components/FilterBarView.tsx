@@ -14,6 +14,9 @@ interface FilterBarViewProps {
   sorting: boolean;
   onToggleSorting: () => void;
   totalCount: number;
+  readyCount: number;
+  pushCount: number;
+  reachedCount: number;
   untaggedCount: number;
   tags: TagWithCount[];
   activeFilter: FilterState;
@@ -34,10 +37,10 @@ function FilterChip({
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={`num min-h-11 shrink-0 whitespace-nowrap rounded-full border px-3.5 text-[13px] ${
+      className={`num min-h-11 shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3.5 text-xs font-semibold ${
         active
-          ? "border-[var(--accent)] bg-[var(--accent)] font-semibold text-[var(--on-accent)]"
-          : "border-[var(--border)] bg-[var(--surface)] font-medium text-[var(--dim)] hover:border-[var(--border-hover)] hover:text-[var(--text)]"
+          ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--on-accent)]"
+          : "border-[var(--border)] bg-[var(--surface2)] text-[var(--dim)] hover:border-[var(--border-hover)] hover:text-[var(--text)]"
       }`}
     >
       {label}
@@ -53,13 +56,19 @@ export function FilterBarView({
   sorting,
   onToggleSorting,
   totalCount,
+  readyCount,
+  pushCount,
+  reachedCount,
   untaggedCount,
   tags,
   activeFilter,
   onSelectFilter,
 }: FilterBarViewProps) {
   return (
-    <section aria-label="Pencarian, sortir, dan filter" className="mt-4 space-y-3">
+    <section
+      aria-label="Pencarian, sortir, dan filter"
+      className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3.5 sm:p-4"
+    >
       <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
         <div className="relative min-w-0 flex-1">
           <Search
@@ -71,14 +80,14 @@ export function FilterBarView({
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Cari nama karakter…"
-            className="min-h-11 w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface)] py-2.5 pl-10 pr-11 text-[15px] placeholder:text-[var(--dim)] hover:border-[var(--border-hover)]"
+            className="min-h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface2)] py-2.5 pl-10 pr-11 text-[15px] placeholder:text-[var(--dim)] hover:border-[var(--border-hover)]"
           />
           {search && (
             <button
               type="button"
               onClick={() => onSearchChange("")}
               aria-label="Hapus pencarian"
-              className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-[var(--dim)] hover:text-[var(--text)]"
+              className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-[var(--dim)] hover:text-[var(--text)]"
             >
               <X className="h-4 w-4" aria-hidden />
             </button>
@@ -86,7 +95,7 @@ export function FilterBarView({
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="relative flex h-11 min-w-0 flex-1 items-center justify-between rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 text-[13px] font-medium text-[var(--text)] transition-colors hover:border-[var(--border-hover)] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--accent)] has-[:focus-visible]:outline-offset-2 sm:w-48 sm:flex-none">
+          <div className="relative flex h-11 min-w-0 flex-1 items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--surface2)] px-3.5 text-xs font-semibold text-[var(--text)] transition-colors hover:border-[var(--border-hover)] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[var(--accent)] has-[:focus-visible]:outline-offset-2 sm:w-48 sm:flex-none sm:text-[13px]">
             <span className="truncate pr-2">
               {SORT_OPTIONS.find((opt) => opt.value === sortBy)?.label
                 ? `Urut: ${SORT_OPTIONS.find((opt) => opt.value === sortBy)!.label}`
@@ -106,7 +115,7 @@ export function FilterBarView({
                 <option
                   key={opt.value}
                   value={opt.value}
-                  className="bg-[var(--surface)] text-[var(--text)]"
+                  className="bg-[var(--card)] text-[var(--text)]"
                 >
                   Urut: {opt.label}
                 </option>
@@ -119,10 +128,10 @@ export function FilterBarView({
             onClick={onToggleSorting}
             aria-pressed={sorting}
             aria-label={sorting ? "Selesai atur urutan" : "Atur urutan manual"}
-            className={`flex h-11 shrink-0 items-center gap-1.5 rounded-[10px] border px-3 text-[13px] font-medium ${
+            className={`flex h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border px-3.5 text-xs font-semibold sm:text-[13px] ${
               sorting
-                ? "border-[var(--accent)] bg-[var(--accent-soft)] font-semibold text-[var(--accent)]"
-                : "border-[var(--border)] bg-[var(--surface)] text-[var(--dim)] hover:border-[var(--border-hover)] hover:text-[var(--text)]"
+                ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]"
+                : "border-[var(--border)] bg-[var(--surface2)] text-[var(--dim)] hover:border-[var(--border-hover)] hover:text-[var(--text)]"
             }`}
           >
             <ArrowUpDown className="h-4 w-4" aria-hidden />
@@ -133,13 +142,28 @@ export function FilterBarView({
 
       <div
         role="group"
-        aria-label="Filter tag"
-        className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-0.5 sm:-mx-6 sm:px-6 lg:mx-0 lg:flex-wrap lg:px-0"
+        aria-label="Filter status dan tag"
+        className="no-scrollbar flex gap-2 overflow-x-auto pb-0.5 lg:flex-wrap"
       >
         <FilterChip
           label={`Semua ${totalCount}`}
           active={activeFilter.kind === "all"}
           onClick={() => onSelectFilter({ kind: "all" })}
+        />
+        <FilterChip
+          label={`Siap craft ${readyCount}`}
+          active={activeFilter.kind === "ready"}
+          onClick={() => onSelectFilter({ kind: "ready" })}
+        />
+        <FilterChip
+          label={`Sedang push ${pushCount}`}
+          active={activeFilter.kind === "push"}
+          onClick={() => onSelectFilter({ kind: "push" })}
+        />
+        <FilterChip
+          label={`Target tercapai ${reachedCount}`}
+          active={activeFilter.kind === "reached"}
+          onClick={() => onSelectFilter({ kind: "reached" })}
         />
         <FilterChip
           label={`Tanpa tag ${untaggedCount}`}
@@ -157,10 +181,10 @@ export function FilterBarView({
               aria-pressed={active}
               aria-label={`Filter tag ${tag.name}, ${tag.count} medal`}
               onClick={() => onSelectFilter({ kind: "tag", id: tag.id })}
-              className={`num flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-[13px] ${
+              className={`num flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-xs font-semibold ${
                 active
-                  ? "border-transparent font-semibold"
-                  : "border-[var(--border)] bg-[var(--surface)] font-medium text-[var(--dim)] hover:border-[var(--border-hover)] hover:text-[var(--text)]"
+                  ? "border-transparent"
+                  : "border-[var(--border)] bg-[var(--surface2)] text-[var(--dim)] hover:border-[var(--border-hover)] hover:text-[var(--text)]"
               }`}
               style={
                 active

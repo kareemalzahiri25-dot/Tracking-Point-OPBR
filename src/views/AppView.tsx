@@ -10,12 +10,22 @@ import { CharacterCardView } from "./components/CharacterCardView";
 import { CharacterFormView } from "./components/CharacterFormView";
 import { EmptyStateView } from "./components/EmptyStateView";
 import { FilterBarView } from "./components/FilterBarView";
-import { HeaderView } from "./components/HeaderView";
 import { ModalSheetView } from "./components/ModalSheetView";
 import { PhotoEditorModalView } from "./components/PhotoEditorModalView";
-import { SummaryStripView } from "./components/SummaryStripView";
+import { SidebarView, type AppPage } from "./components/SidebarView";
 import { TagManagerView } from "./components/TagManagerView";
 import { ToastView } from "./components/ToastView";
+import { TopbarView } from "./components/TopbarView";
+
+const SIDEBAR_COLLAPSE_KEY = "opbr-sidebar-collapsed:v1";
+
+function loadInitialCollapsed(): boolean {
+  try {
+    return localStorage.getItem(SIDEBAR_COLLAPSE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
 
 export function AppView() {
   const { theme, toggleTheme } = useThemeController();
@@ -23,6 +33,22 @@ export function AppView() {
   const charCtrl = useCharactersController(showNotice);
   const tagCtrl = useTagsController(charCtrl.db, charCtrl.setDb);
   const [addPhotoEditorOpen, setAddPhotoEditorOpen] = useState(false);
+  const [activePage, setActivePage] = useState<AppPage>("tracking");
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(
+    loadInitialCollapsed,
+  );
+
+  const toggleSidebarCollapsed = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(SIDEBAR_COLLAPSE_KEY, next ? "1" : "0");
+      } catch {
+        // abaikan jika storage dibatasi
+      }
+      return next;
+    });
+  };
 
   const activeTagName =
     charCtrl.filter.kind === "tag"
@@ -30,100 +56,117 @@ export function AppView() {
       : undefined;
 
   return (
-    <div className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
-      <HeaderView
-        theme={theme}
-        managingTags={charCtrl.managingTags}
-        onToggleTheme={toggleTheme}
-        onOpenTags={charCtrl.openManagingTags}
-        onOpenAdd={charCtrl.openAdding}
-      />
-
-      <main className="mx-auto w-full max-w-xl px-4 pb-24 sm:max-w-2xl sm:px-6 lg:max-w-5xl lg:px-8">
-        <SummaryStripView
-          summary={charCtrl.summary}
-          activeFilter={charCtrl.filter}
-          onSelectFilter={charCtrl.setFilter}
-        />
-
-        <FilterBarView
-          search={charCtrl.search}
-          onSearchChange={charCtrl.setSearch}
-          sortBy={charCtrl.sortBy}
-          onSortChange={charCtrl.setSortBy}
-          sorting={charCtrl.sorting}
-          onToggleSorting={charCtrl.toggleSorting}
+    <div className="pt-safe pb-safe flex h-[100dvh] items-center justify-center overflow-hidden bg-[var(--bg)] p-2 text-[var(--text)] sm:p-4">
+      <div
+        className="relative flex h-[calc(100dvh-1rem)] w-full max-w-[1580px] flex-row gap-3 overflow-hidden rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-3 sm:h-[calc(100dvh-2rem)] sm:gap-5 sm:rounded-[32px] sm:p-4 lg:p-5"
+        style={{ boxShadow: "var(--shadow-shell)" }}
+      >
+        <SidebarView
+          activePage={activePage}
+          onSelectPage={setActivePage}
           totalCount={charCtrl.summary.total}
-          untaggedCount={charCtrl.summary.untagged}
-          tags={tagCtrl.tags}
-          activeFilter={charCtrl.filter}
-          onSelectFilter={charCtrl.setFilter}
+          collapsed={sidebarCollapsed}
+          onToggleCollapse={toggleSidebarCollapsed}
+          theme={theme}
+          onToggleTheme={toggleTheme}
         />
 
-        {charCtrl.sorting && (
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-[var(--accent)] bg-[var(--accent-soft)] px-4 py-2.5">
-            <p className="text-[13px] font-medium text-[var(--accent)]">
-              Geser pegangan atau ketuk Naik/Turun untuk mengatur urutan.
-              {charCtrl.filterActive && " Hanya kartu yang tampil yang berpindah."}
-            </p>
-            <button
-              type="button"
-              onClick={() => charCtrl.setSorting(false)}
-              className="rounded-full bg-[var(--accent)] px-4 text-[13px] font-semibold text-[var(--on-accent)]"
-            >
-              Selesai
-            </button>
-          </div>
-        )}
+        <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
+          <TopbarView
+            title="Tracking Medal Warna"
+            managingTags={charCtrl.managingTags}
+            onOpenTags={charCtrl.openManagingTags}
+            onOpenAdd={charCtrl.openAdding}
+          />
 
-        <div className="mt-4 flex items-center justify-between">
-          <p className="num text-[13px] font-medium text-[var(--dim)]" aria-live="polite">
-            {charCtrl.visibleCharacters.length === charCtrl.characters.length
-              ? `Menampilkan ${charCtrl.characters.length} medal`
-              : `Menampilkan ${charCtrl.visibleCharacters.length} dari ${charCtrl.characters.length} medal`}
-          </p>
-        </div>
-
-        <section
-          aria-label="Daftar karakter"
-          className="mt-2.5 grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-4"
-        >
-          {charCtrl.visibleCharacters.length === 0 ? (
-            <EmptyStateView
-              totalCount={charCtrl.characters.length}
+          <div className="main-scroll flex-1 space-y-4 overflow-y-auto pt-4 pr-1 pb-16 sm:pt-5 sm:pr-2 lg:pb-6">
+            <FilterBarView
               search={charCtrl.search}
-              filter={charCtrl.filter}
-              activeTagName={activeTagName}
-              onClearSearch={() => charCtrl.setSearch("")}
-              onResetFilter={() => charCtrl.setFilter({ kind: "all" })}
-              onAddCharacter={charCtrl.openAdding}
+              onSearchChange={charCtrl.setSearch}
+              sortBy={charCtrl.sortBy}
+              onSortChange={charCtrl.setSortBy}
+              sorting={charCtrl.sorting}
+              onToggleSorting={charCtrl.toggleSorting}
+              totalCount={charCtrl.summary.total}
+              readyCount={charCtrl.summary.ready}
+              pushCount={charCtrl.summary.push}
+              reachedCount={charCtrl.summary.reached}
+              untaggedCount={charCtrl.summary.untagged}
+              tags={tagCtrl.tags}
+              activeFilter={charCtrl.filter}
+              onSelectFilter={charCtrl.setFilter}
             />
-          ) : (
-            charCtrl.visibleCharacters.map((c, index) => (
-              <CharacterCardView
-                key={c.id}
-                character={c}
-                tags={c.tagIds
-                  .map((id) => tagCtrl.tagsById.get(id))
-                  .filter((t): t is TagWithCount => t != null)}
-                sorting={charCtrl.sorting}
-                dragging={charCtrl.dragId === c.id}
-                isFirst={index === 0}
-                isLast={index === charCtrl.visibleCharacters.length - 1}
-                cardRef={(el) => charCtrl.registerCardRef(c.id, el)}
-                onDragStart={(e) => charCtrl.onDragStart(e, c.id)}
-                onDragMove={charCtrl.onDragMove}
-                onDragEnd={charCtrl.onDragEnd}
-                onMoveUp={() => charCtrl.moveCard(c.id, -1)}
-                onMoveDown={() => charCtrl.moveCard(c.id, 1)}
-                onPiecesChange={(pieces) => charCtrl.setPieces(c.id, pieces)}
-                onEditPhoto={() => charCtrl.setPhotoEditingId(c.id)}
-                onOpenEdit={() => charCtrl.setEditingId(c.id)}
-              />
-            ))
-          )}
-        </section>
-      </main>
+
+            {charCtrl.sorting && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--accent)] bg-[var(--accent-soft)] px-4 py-2.5">
+                <p className="text-[13px] font-medium text-[var(--accent)]">
+                  Geser pegangan atau ketuk Naik/Turun untuk mengatur urutan.
+                  {charCtrl.filterActive &&
+                    " Hanya kartu yang tampil yang berpindah."}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => charCtrl.setSorting(false)}
+                  className="cursor-pointer rounded-full bg-[var(--accent)] px-4 text-[13px] font-semibold text-[var(--on-accent)]"
+                >
+                  Selesai
+                </button>
+              </div>
+            )}
+
+            <div className="flex items-center justify-between px-0.5">
+              <p
+                className="num text-xs font-semibold text-[var(--dim)]"
+                aria-live="polite"
+              >
+                {charCtrl.visibleCharacters.length === charCtrl.characters.length
+                  ? `Menampilkan ${charCtrl.characters.length} medal`
+                  : `Menampilkan ${charCtrl.visibleCharacters.length} dari ${charCtrl.characters.length} medal`}
+              </p>
+            </div>
+
+            <section
+              aria-label="Daftar karakter"
+              className="grid grid-cols-1 gap-3 xl:grid-cols-2 xl:gap-4"
+            >
+              {charCtrl.visibleCharacters.length === 0 ? (
+                <EmptyStateView
+                  totalCount={charCtrl.characters.length}
+                  search={charCtrl.search}
+                  filter={charCtrl.filter}
+                  activeTagName={activeTagName}
+                  onClearSearch={() => charCtrl.setSearch("")}
+                  onResetFilter={() => charCtrl.setFilter({ kind: "all" })}
+                  onAddCharacter={charCtrl.openAdding}
+                />
+              ) : (
+                charCtrl.visibleCharacters.map((c, index) => (
+                  <CharacterCardView
+                    key={c.id}
+                    character={c}
+                    tags={c.tagIds
+                      .map((id) => tagCtrl.tagsById.get(id))
+                      .filter((t): t is TagWithCount => t != null)}
+                    sorting={charCtrl.sorting}
+                    dragging={charCtrl.dragId === c.id}
+                    isFirst={index === 0}
+                    isLast={index === charCtrl.visibleCharacters.length - 1}
+                    cardRef={(el) => charCtrl.registerCardRef(c.id, el)}
+                    onDragStart={(e) => charCtrl.onDragStart(e, c.id)}
+                    onDragMove={charCtrl.onDragMove}
+                    onDragEnd={charCtrl.onDragEnd}
+                    onMoveUp={() => charCtrl.moveCard(c.id, -1)}
+                    onMoveDown={() => charCtrl.moveCard(c.id, 1)}
+                    onPiecesChange={(pieces) => charCtrl.setPieces(c.id, pieces)}
+                    onEditPhoto={() => charCtrl.setPhotoEditingId(c.id)}
+                    onOpenEdit={() => charCtrl.setEditingId(c.id)}
+                  />
+                ))
+              )}
+            </section>
+          </div>
+        </main>
+      </div>
 
       <ToastView notice={notice} />
 

@@ -90,7 +90,7 @@ export function CharacterCardView({
   return (
     <article
       ref={cardRef}
-      className={`group flex flex-col justify-between overflow-hidden rounded-[14px] border transition-colors ${
+      className={`group flex flex-col justify-between overflow-hidden rounded-2xl border transition-colors ${
         dragging
           ? "border-[var(--accent)] ring-2 ring-[var(--accent)]/25"
           : readyToCraft
@@ -98,11 +98,11 @@ export function CharacterCardView({
             : "border-[var(--border)] hover:border-[var(--border-hover)]"
       }`}
       style={{
-        backgroundColor: readyToCraft ? "var(--craft-soft)" : "var(--surface)",
-        borderLeftWidth: readyToCraft ? "3px" : undefined,
+        backgroundColor: readyToCraft ? "var(--craft-soft)" : "var(--card)",
+        borderLeftWidth: readyToCraft ? "4px" : undefined,
       }}
     >
-      <div className="flex items-start gap-3 p-3.5">
+      <div className="flex items-start gap-3.5 p-4">
         {sorting && (
           <button
             type="button"
@@ -154,8 +154,15 @@ export function CharacterCardView({
             className="-m-1 flex min-h-14 min-w-0 flex-1 flex-col items-start justify-center rounded-[10px] p-1 text-left"
           >
             <span className="flex w-full items-start justify-between gap-2">
-              <span className="text-[15px] font-semibold leading-snug tracking-[-0.01em] text-[var(--text)]">
-                {c.name}
+              <span className="flex min-w-0 items-center gap-2">
+                <span className="truncate text-sm font-bold leading-snug tracking-[-0.01em] text-[var(--text)] sm:text-[15px]">
+                  {c.name}
+                </span>
+                {readyToCraft && (
+                  <span className="shrink-0 rounded-full bg-[var(--craft-fill)]/18 px-2 py-0.5 text-[11px] font-bold text-[var(--craft)]">
+                    Siap craft
+                  </span>
+                )}
               </span>
               <Pencil
                 aria-hidden
@@ -238,7 +245,14 @@ export function CharacterCardView({
       </div>
 
       {!sorting && (
-        <div className="flex items-center justify-between gap-2 border-t border-[var(--border)] px-3.5 py-1">
+        <div
+          className="flex items-center justify-between gap-2 border-t px-4 py-1"
+          style={{
+            borderColor: readyToCraft
+              ? "rgba(217, 119, 6, 0.25)"
+              : "var(--divider)",
+          }}
+        >
           <span
             className={`num min-w-0 truncate text-[12px] font-medium ${
               reached

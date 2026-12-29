@@ -18,7 +18,11 @@ export function ToastView({ notice }: ToastViewProps) {
       style={
         isError
           ? { backgroundColor: "#b91c1c", color: "#ffffff" }
-          : { backgroundColor: "var(--accent)", color: "var(--on-accent)" }
+          : {
+              backgroundColor: "var(--sidebar)",
+              color: "#ffffff",
+              border: "1px solid var(--sidebar-border)",
+            }
       }
     >
       {isError ? (

@@ -46,13 +46,13 @@ export function ModalSheetView({
     >
       <div
         aria-hidden
-        className="absolute inset-0 bg-black/50 backdrop-blur-[1px]"
+        className="absolute inset-0 bg-[#03122c]/52 backdrop-blur-[4px]"
         onClick={onClose}
       />
 
-      <div className="pb-safe relative flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] sm:rounded-2xl">
-        <div className="flex shrink-0 items-center justify-between border-b border-[var(--border)] px-5 py-2">
-          <h2 className="truncate text-[15px] font-semibold">{title}</h2>
+      <div className="pb-safe relative flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl border border-[var(--border)] bg-[var(--card)] text-[var(--text)] shadow-2xl sm:rounded-2xl">
+        <div className="flex shrink-0 items-center justify-between border-b border-[var(--border)] px-5 py-2.5">
+          <h2 className="truncate text-[15px] font-bold">{title}</h2>
           <button
             ref={closeRef}
             type="button"

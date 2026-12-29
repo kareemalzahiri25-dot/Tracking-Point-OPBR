@@ -36,7 +36,7 @@ export function EmptyStateView({
   }
 
   return (
-    <div className="rounded-[14px] border border-[var(--border)] bg-[var(--surface)] px-6 py-10 text-center lg:col-span-2">
+    <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--card)] px-6 py-10 text-center xl:col-span-2">
       <p className="mx-auto max-w-sm text-sm text-[var(--dim)]">{message}</p>
       <div className="mt-4 flex flex-wrap justify-center gap-2">
         {search.trim() !== "" && (
