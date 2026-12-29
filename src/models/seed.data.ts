@@ -1,0 +1,52 @@
+import type { Character } from "./character.model";
+
+const RAW_SEED_CHARACTERS = [
+  { no: 1, name: "Gunko" },
+  { no: 2, name: "Blackbeard (Teach)" },
+  { no: 3, name: "Luffy (Wano)" },
+  { no: 4, name: "Luffy (baju merah)" },
+  { no: 5, name: "Rob Lucci" },
+  { no: 6, name: "Kaido" },
+  { no: 7, name: "Vivi" },
+  { no: 8, name: "Tashigi" },
+  { no: 9, name: "Sanji" },
+  { no: 10, name: "Brook" },
+  { no: 11, name: "Nico Robin" },
+  { no: 12, name: "Usopp" },
+  { no: 13, name: "Chopper" },
+  { no: 14, name: "Kin'emon" },
+  { no: 15, name: "Nami" },
+  { no: 16, name: "Helmeppo (?)" },
+  { no: 17, name: "Law" },
+  { no: 18, name: "Luffy (topi jerami)" },
+  { no: 19, name: "Cavendish" },
+  { no: 20, name: "Luffy & Law" },
+  { no: 21, name: "Katakuri (Defender)" },
+  { no: 22, name: "Katakuri (Attacker)" },
+  { no: 23, name: "Luffy Snakeman" },
+  { no: 24, name: "Franky" },
+  { no: 25, name: "Smoker" },
+  { no: 26, name: "Alvida" },
+  { no: 27, name: "Gin" },
+  { no: 28, name: "Jango (?)" },
+  { no: 29, name: "Buchi (?)" },
+  { no: 30, name: "Johnny (?)" },
+  { no: 31, name: "Yosaku (?)" },
+  { no: 32, name: "Koby" },
+  { no: 33, name: "Cracker" },
+] as const;
+
+export function createSeedCharacters(): Character[] {
+  return RAW_SEED_CHARACTERS.map((c, index) => ({
+    id: c.no,
+    name: c.name,
+    target: null,
+    score: null,
+    pieces: 0,
+    photoDataUrl: null,
+    photoHidden: false,
+    hasDefaultPhoto: true,
+    tagIds: [],
+    sortOrder: index,
+  }));
+}

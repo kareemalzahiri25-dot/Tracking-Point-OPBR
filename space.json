@@ -1,8 +1,0 @@
-{
-  "description": "A mobile tracker for recording One Piece Bounty Rush colored-medal push scores for the user's characters, with a character photo beside each entry.",
-  "entry": "client/dist/index.html",
-  "name": "Tracking Medal Warna OPBR",
-  "platformVersion": 33,
-  "runtime": "typescript",
-  "slug": "tracking-medal-warna-opbr"
-}

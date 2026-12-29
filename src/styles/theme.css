@@ -1,0 +1,111 @@
+@import "tailwindcss";
+
+@theme {
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --text-base: 16px;
+  --text-base--line-height: 24px;
+  --text-lg: 18px;
+  --text-lg--line-height: 28px;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+/*
+ * Token terbatas, satu aksen: hijau laut dalam untuk keadaan aktif dan
+ * kepingan terisi; amber hanya untuk "Siap craft". Latar netral sejuk,
+ * tinta gelap kehijauan. Tanpa gradasi dan bayangan dekoratif.
+ */
+:root {
+  color-scheme: light dark;
+  --bg: #f4f7f5;
+  --surface: #ffffff;
+  --surface2: #e9efec;
+  --track: #a9bfb4;
+  --text: #14201c;
+  --dim: #54655e;
+  --border: #c3d2ca;
+  --accent: #0c4a44;
+  --on-accent: #ffffff;
+  --craft: #b45309;
+  --craft-fill: #d97706;
+  --danger: #b91c1c;
+  --radius: 10px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1513;
+    --surface: #141f1b;
+    --surface2: #1d2a25;
+    --track: #42594e;
+    --text: #eef4f1;
+    --dim: #a3b5ac;
+    --border: #33473e;
+    --accent: #63c7b2;
+    --on-accent: #052e2a;
+    --craft: #fbbf24;
+    --craft-fill: #f59e0b;
+    --danger: #f87171;
+  }
+}
+
+html {
+  scroll-padding-top: 11.5rem;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.bottom-safe-toast {
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 1rem);
+}
+
+@layer base {
+  button,
+  [role="button"],
+  select,
+  summary,
+  input:not([type="checkbox"], [type="radio"], [type="range"]) {
+    min-height: 2.75rem;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  button {
+    transition: opacity 120ms ease;
+  }
+
+  button:not(:disabled):active {
+    opacity: 0.68;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
