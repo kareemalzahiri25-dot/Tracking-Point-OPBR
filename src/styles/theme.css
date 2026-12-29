@@ -13,9 +13,9 @@
 }
 
 /*
- * Token terbatas, satu aksen: hijau laut dalam untuk keadaan aktif dan
- * kepingan terisi; amber hanya untuk "Siap craft". Latar netral sejuk,
- * tinta gelap kehijauan. Tanpa gradasi dan bayangan dekoratif.
+ * Token terbatas, satu aksen: hijau laut dalam untuk keadaan aktif,
+ * progress bar, dan kepingan terisi 1–2; amber khusus untuk "Siap craft".
+ * Tanpa gradasi neon maupun bayangan dekoratif.
  */
 :root {
   color-scheme: light dark;
@@ -26,33 +26,64 @@
   --text: #14201c;
   --dim: #54655e;
   --border: #c3d2ca;
+  --border-hover: #9bb4a8;
   --accent: #0c4a44;
+  --accent-soft: rgba(12, 74, 68, 0.08);
   --on-accent: #ffffff;
   --craft: #b45309;
   --craft-fill: #d97706;
+  --craft-soft: rgba(217, 119, 6, 0.08);
   --danger: #b91c1c;
   --radius: 10px;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
     --bg: #0d1513;
     --surface: #141f1b;
     --surface2: #1d2a25;
     --track: #42594e;
     --text: #eef4f1;
-    --dim: #a3b5ac;
-    --border: #33473e;
+    --dim: #9fb3aa;
+    --border: #2b3d35;
+    --border-hover: #3d564b;
     --accent: #63c7b2;
+    --accent-soft: rgba(99, 199, 178, 0.12);
     --on-accent: #052e2a;
     --craft: #fbbf24;
     --craft-fill: #f59e0b;
+    --craft-soft: rgba(245, 158, 11, 0.10);
     --danger: #f87171;
   }
 }
 
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0d1513;
+  --surface: #141f1b;
+  --surface2: #1d2a25;
+  --track: #42594e;
+  --text: #eef4f1;
+  --dim: #9fb3aa;
+  --border: #2b3d35;
+  --border-hover: #3d564b;
+  --accent: #63c7b2;
+  --accent-soft: rgba(99, 199, 178, 0.12);
+  --on-accent: #052e2a;
+  --craft: #fbbf24;
+  --craft-fill: #f59e0b;
+  --craft-soft: rgba(245, 158, 11, 0.10);
+  --danger: #f87171;
+}
+
 html {
-  scroll-padding-top: 11.5rem;
+  scroll-padding-top: 5rem;
+  scrollbar-gutter: stable;
 }
 
 body {
@@ -78,6 +109,15 @@ body {
   bottom: calc(env(safe-area-inset-bottom, 0px) + 1rem);
 }
 
+/* Scrollbar tipis tersembunyi untuk bar chip horizontal di mobile */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
 @layer base {
   button,
   [role="button"],
@@ -93,11 +133,11 @@ body {
   }
 
   button {
-    transition: opacity 120ms ease;
+    transition: opacity 120ms ease, background-color 150ms ease, border-color 150ms ease;
   }
 
   button:not(:disabled):active {
-    opacity: 0.68;
+    opacity: 0.72;
   }
 }
 

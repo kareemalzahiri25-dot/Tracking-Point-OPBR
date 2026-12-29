@@ -39,7 +39,7 @@ export function PhotoEditorModalView({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center sm:items-center"
+      className="fixed inset-0 z-[55] flex items-end justify-center sm:items-center"
       role="dialog"
       aria-modal="true"
       aria-label={`Edit foto ${name}`}

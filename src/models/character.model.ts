@@ -27,8 +27,28 @@ export interface CharacterFormValues {
 
 export type FilterState =
   | { kind: "all" }
+  | { kind: "ready" }
+  | { kind: "push" }
+  | { kind: "reached" }
   | { kind: "untagged" }
   | { kind: "tag"; id: number };
+
+export type SortOption = "manual" | "ready" | "progress" | "name";
+
+export interface CharacterSummary {
+  total: number;
+  ready: number;
+  push: number;
+  reached: number;
+  untagged: number;
+}
+
+export const SORT_OPTIONS: { value: SortOption; label: string }[] = [
+  { value: "manual", label: "Manual" },
+  { value: "ready", label: "Siap craft dulu" },
+  { value: "progress", label: "Progres tertinggi" },
+  { value: "name", label: "Nama A–Z" },
+];
 
 export const MAX_CHARACTER_NAME_LENGTH = 80;
 export const MAX_PIECES = 3;
@@ -53,6 +73,77 @@ export function getSisaText(c: {
   return c.score >= c.target
     ? "Target tercapai"
     : `Sisa ${formatNumber(c.target - c.score)} lagi`;
+}
+
+export function getProgressPercent(c: {
+  target: number | null;
+  score: number | null;
+}): number | null {
+  if (c.target == null || c.target <= 0 || c.score == null) return null;
+  return Math.min(100, Math.max(0, Math.round((c.score / c.target) * 100)));
+}
+
+export function isTargetReached(c: {
+  target: number | null;
+  score: number | null;
+}): boolean {
+  return c.target != null && c.score != null && c.score >= c.target;
+}
+
+export function isInProgress(c: {
+  target: number | null;
+  score: number | null;
+  pieces: number;
+}): boolean {
+  if (c.pieces >= MAX_PIECES) return false;
+  if (isTargetReached(c)) return false;
+  return c.pieces > 0 || (c.score != null && c.score > 0);
+}
+
+export function getCharacterSummary(chars: Character[]): CharacterSummary {
+  let ready = 0;
+  let push = 0;
+  let reached = 0;
+  let untagged = 0;
+
+  for (const c of chars) {
+    if (c.pieces >= MAX_PIECES) ready += 1;
+    if (isTargetReached(c)) reached += 1;
+    if (isInProgress(c)) push += 1;
+    if (c.tagIds.length === 0) untagged += 1;
+  }
+
+  return { total: chars.length, ready, push, reached, untagged };
+}
+
+export function sortCharacters(
+  chars: Character[],
+  sortBy: SortOption,
+): Character[] {
+  if (sortBy === "manual") return chars;
+  const copy = [...chars];
+  if (sortBy === "name") {
+    return copy.sort((a, b) => a.name.localeCompare(b.name, "id"));
+  }
+  if (sortBy === "ready") {
+    return copy.sort((a, b) => {
+      if (b.pieces !== a.pieces) return b.pieces - a.pieces;
+      const pa = getProgressPercent(a) ?? -1;
+      const pb = getProgressPercent(b) ?? -1;
+      if (pb !== pa) return pb - pa;
+      return a.sortOrder - b.sortOrder;
+    });
+  }
+  if (sortBy === "progress") {
+    return copy.sort((a, b) => {
+      const pa = getProgressPercent(a) ?? -1;
+      const pb = getProgressPercent(b) ?? -1;
+      if (pb !== pa) return pb - pa;
+      if (b.pieces !== a.pieces) return b.pieces - a.pieces;
+      return a.sortOrder - b.sortOrder;
+    });
+  }
+  return copy;
 }
 
 export function getDisplayPhoto(c: Character): string | null {

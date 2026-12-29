@@ -1,6 +1,7 @@
-import { useEffect, useRef } from "react";
+import { useState } from "react";
 import { useCharactersController } from "../controllers/useCharactersController";
 import { useTagsController } from "../controllers/useTagsController";
+import { useThemeController } from "../controllers/useThemeController";
 import { useToastController } from "../controllers/useToastController";
 import { getDisplayPhoto } from "../models/character.model";
 import type { TagWithCount } from "../models/tag.model";
@@ -9,25 +10,18 @@ import { CharacterFormView } from "./components/CharacterFormView";
 import { EmptyStateView } from "./components/EmptyStateView";
 import { FilterBarView } from "./components/FilterBarView";
 import { HeaderView } from "./components/HeaderView";
+import { ModalSheetView } from "./components/ModalSheetView";
 import { PhotoEditorModalView } from "./components/PhotoEditorModalView";
+import { SummaryStripView } from "./components/SummaryStripView";
 import { TagManagerView } from "./components/TagManagerView";
 import { ToastView } from "./components/ToastView";
 
 export function AppView() {
+  const { theme, toggleTheme } = useThemeController();
   const { notice, showNotice } = useToastController();
   const charCtrl = useCharactersController(showNotice);
   const tagCtrl = useTagsController(charCtrl.db, charCtrl.setDb);
-  const panelRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!charCtrl.adding && !charCtrl.managingTags) return;
-    const panel = panelRef.current;
-    if (!panel) return;
-    const top = panel.getBoundingClientRect().top;
-    if (top < 0 || top > window.innerHeight * 0.6) {
-      panel.scrollIntoView({ block: "start" });
-    }
-  }, [charCtrl.adding, charCtrl.managingTags]);
+  const [addPhotoEditorOpen, setAddPhotoEditorOpen] = useState(false);
 
   const activeTagName =
     charCtrl.filter.kind === "tag"
@@ -36,72 +30,62 @@ export function AppView() {
 
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
-      <main className="mx-auto w-full max-w-xl px-4 pb-24 sm:px-6 md:max-w-2xl lg:max-w-5xl lg:px-8">
-        <header className="pt-safe sticky top-0 z-40 -mx-4 bg-[var(--bg)]/95 px-4 pb-2 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-          <HeaderView
-            visibleCount={charCtrl.visibleCharacters.length}
-            totalCount={charCtrl.characters.length}
-            adding={charCtrl.adding}
-            sorting={charCtrl.sorting}
-            managingTags={charCtrl.managingTags}
-            search={charCtrl.search}
-            onToggleAdding={charCtrl.toggleAdding}
-            onToggleSorting={charCtrl.toggleSorting}
-            onToggleManagingTags={charCtrl.toggleManagingTags}
-            onSearchChange={charCtrl.setSearch}
-          />
+      <HeaderView
+        theme={theme}
+        managingTags={charCtrl.managingTags}
+        onToggleTheme={toggleTheme}
+        onOpenTags={charCtrl.openManagingTags}
+        onOpenAdd={charCtrl.openAdding}
+      />
 
-          <FilterBarView
-            totalCount={charCtrl.characters.length}
-            untaggedCount={charCtrl.untaggedCount}
-            tags={tagCtrl.tags}
-            activeFilter={charCtrl.filter}
-            onSelectFilter={charCtrl.setFilter}
-          />
-        </header>
+      <main className="mx-auto w-full max-w-xl px-4 pb-24 sm:max-w-2xl sm:px-6 lg:max-w-5xl lg:px-8">
+        <SummaryStripView
+          summary={charCtrl.summary}
+          activeFilter={charCtrl.filter}
+          onSelectFilter={charCtrl.setFilter}
+        />
 
-        <div ref={panelRef}>
-          {charCtrl.sorting && (
-            <p className="mt-2 text-[13px] text-[var(--dim)]">
-              Geser pegangan, atau ketuk Naik/Turun.
-              {charCtrl.filterActive && " Hanya yang tampil yang berpindah."}
+        <FilterBarView
+          search={charCtrl.search}
+          onSearchChange={charCtrl.setSearch}
+          sortBy={charCtrl.sortBy}
+          onSortChange={charCtrl.setSortBy}
+          sorting={charCtrl.sorting}
+          onToggleSorting={charCtrl.toggleSorting}
+          totalCount={charCtrl.summary.total}
+          untaggedCount={charCtrl.summary.untagged}
+          tags={tagCtrl.tags}
+          activeFilter={charCtrl.filter}
+          onSelectFilter={charCtrl.setFilter}
+        />
+
+        {charCtrl.sorting && (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-[12px] border border-[var(--accent)] bg-[var(--accent-soft)] px-4 py-2.5">
+            <p className="text-[13px] font-medium text-[var(--accent)]">
+              Geser pegangan atau ketuk Naik/Turun untuk mengatur urutan.
+              {charCtrl.filterActive && " Hanya kartu yang tampil yang berpindah."}
             </p>
-          )}
-
-          {charCtrl.managingTags && (
-            <TagManagerView
-              tags={tagCtrl.tags}
-              onAddTag={tagCtrl.addTag}
-              onUpdateTag={tagCtrl.updateTag}
-              onDeleteTag={tagCtrl.deleteTag}
-              onNotice={(msg) => showNotice(msg)}
-            />
-          )}
-
-          {charCtrl.adding && (
-            <CharacterFormView
-              title="Tambah karakter"
-              submitLabel="Tambah"
-              tags={tagCtrl.tags}
-              initialTagIds={
-                charCtrl.filter.kind === "tag" ? [charCtrl.filter.id] : []
-              }
-              onCancel={() => charCtrl.setAdding(false)}
-              onSubmit={charCtrl.addCharacter}
-            />
-          )}
-        </div>
-
-        {charCtrl.filterActive && (
-          <p className="sr-only" aria-live="polite">
-            {charCtrl.visibleCharacters.length} dari {charCtrl.characters.length}{" "}
-            medal tampil
-          </p>
+            <button
+              type="button"
+              onClick={() => charCtrl.setSorting(false)}
+              className="rounded-full bg-[var(--accent)] px-4 text-[13px] font-semibold text-[var(--on-accent)]"
+            >
+              Selesai
+            </button>
+          </div>
         )}
+
+        <div className="mt-4 flex items-center justify-between">
+          <p className="num text-[13px] font-medium text-[var(--dim)]" aria-live="polite">
+            {charCtrl.visibleCharacters.length === charCtrl.characters.length
+              ? `Menampilkan ${charCtrl.characters.length} medal`
+              : `Menampilkan ${charCtrl.visibleCharacters.length} dari ${charCtrl.characters.length} medal`}
+          </p>
+        </div>
 
         <section
           aria-label="Daftar karakter"
-          className="mt-1 lg:grid lg:grid-cols-2 lg:gap-x-12"
+          className="mt-2.5 grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-4"
         >
           {charCtrl.visibleCharacters.length === 0 ? (
             <EmptyStateView
@@ -111,7 +95,7 @@ export function AppView() {
               activeTagName={activeTagName}
               onClearSearch={() => charCtrl.setSearch("")}
               onResetFilter={() => charCtrl.setFilter({ kind: "all" })}
-              onAddCharacter={() => charCtrl.setAdding(true)}
+              onAddCharacter={charCtrl.openAdding}
             />
           ) : (
             charCtrl.visibleCharacters.map((c, index) => (
@@ -121,7 +105,6 @@ export function AppView() {
                 tags={c.tagIds
                   .map((id) => tagCtrl.tagsById.get(id))
                   .filter((t): t is TagWithCount => t != null)}
-                allTags={tagCtrl.tags}
                 sorting={charCtrl.sorting}
                 dragging={charCtrl.dragId === c.id}
                 isFirst={index === 0}
@@ -134,21 +117,7 @@ export function AppView() {
                 onMoveDown={() => charCtrl.moveCard(c.id, 1)}
                 onPiecesChange={(pieces) => charCtrl.setPieces(c.id, pieces)}
                 onEditPhoto={() => charCtrl.setPhotoEditingId(c.id)}
-                editing={charCtrl.editingId === c.id}
-                onToggleEdit={() => {
-                  charCtrl.setEditingId(
-                    charCtrl.editingId === c.id ? null : c.id,
-                  );
-                  charCtrl.setDeletingId(null);
-                }}
-                deleting={charCtrl.deletingId === c.id}
-                onToggleDeleteAsk={() =>
-                  charCtrl.setDeletingId(
-                    charCtrl.deletingId === c.id ? null : c.id,
-                  )
-                }
-                onDeleteConfirm={() => charCtrl.deleteCharacter(c.id)}
-                onSaveEdit={(values) => charCtrl.updateCharacter(c.id, values)}
+                onOpenEdit={() => charCtrl.setEditingId(c.id)}
               />
             ))
           )}
@@ -156,6 +125,76 @@ export function AppView() {
       </main>
 
       <ToastView notice={notice} />
+
+      {charCtrl.adding && (
+        <ModalSheetView
+          title="Tambah karakter"
+          onClose={() => {
+            setAddPhotoEditorOpen(false);
+            charCtrl.setAdding(false);
+          }}
+          disableEscape={addPhotoEditorOpen}
+        >
+          <CharacterFormView
+            formLabel="Tambah karakter"
+            submitLabel="Tambah"
+            tags={tagCtrl.tags}
+            initialTagIds={
+              charCtrl.filter.kind === "tag" ? [charCtrl.filter.id] : []
+            }
+            onCancel={() => {
+              setAddPhotoEditorOpen(false);
+              charCtrl.setAdding(false);
+            }}
+            onPhotoEditorOpenChange={setAddPhotoEditorOpen}
+            onSubmit={(values) => {
+              setAddPhotoEditorOpen(false);
+              charCtrl.addCharacter(values);
+            }}
+          />
+        </ModalSheetView>
+      )}
+
+      {charCtrl.editingCharacter && (
+        <ModalSheetView
+          title={`Edit ${charCtrl.editingCharacter.name}`}
+          onClose={() => charCtrl.setEditingId(null)}
+          disableEscape={charCtrl.photoCharacter != null}
+        >
+          <CharacterFormView
+            formLabel={`Edit ${charCtrl.editingCharacter.name}`}
+            submitLabel="Simpan"
+            initial={charCtrl.editingCharacter}
+            tags={tagCtrl.tags}
+            currentPhoto={getDisplayPhoto(charCtrl.editingCharacter)}
+            onEditPhoto={() =>
+              charCtrl.setPhotoEditingId(charCtrl.editingCharacter!.id)
+            }
+            onCancel={() => charCtrl.setEditingId(null)}
+            onDelete={() =>
+              charCtrl.deleteCharacter(charCtrl.editingCharacter!.id)
+            }
+            onSubmit={(values) =>
+              charCtrl.updateCharacter(charCtrl.editingCharacter!.id, values)
+            }
+          />
+        </ModalSheetView>
+      )}
+
+      {charCtrl.managingTags && (
+        <ModalSheetView
+          title="Atur tag"
+          onClose={() => charCtrl.setManagingTags(false)}
+        >
+          <TagManagerView
+            tags={tagCtrl.tags}
+            onAddTag={tagCtrl.addTag}
+            onUpdateTag={tagCtrl.updateTag}
+            onDeleteTag={tagCtrl.deleteTag}
+            onNotice={(msg) => showNotice(msg)}
+          />
+        </ModalSheetView>
+      )}
 
       {charCtrl.photoCharacter && (
         <PhotoEditorModalView

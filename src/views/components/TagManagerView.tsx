@@ -47,27 +47,21 @@ export function TagManagerView({
   };
 
   return (
-    <div
-      aria-label="Atur tag"
-      className="mt-3 max-w-xl rounded-[14px] bg-[var(--surface)] p-4"
-    >
-      <h2 className="text-sm font-semibold">Atur tag</h2>
-
+    <div aria-label="Atur tag" className="flex flex-col gap-4">
       {tags.length === 0 ? (
-        <p className="mt-1 text-[13px] text-[var(--dim)]">Belum ada tag.</p>
+        <p className="rounded-[10px] bg-[var(--surface2)] px-3.5 py-3 text-[13px] text-[var(--dim)]">
+          Belum ada tag. Tambahkan tag baru di bawah untuk mengelompokkan medal.
+        </p>
       ) : (
-        <ul className="mt-2 flex flex-col">
+        <ul className="divide-y divide-[var(--border)]">
           {tags.map((tag) => {
             const preset = getTagColor(tag.color);
             return (
-              <li
-                key={tag.id}
-                className="border-b border-[var(--border)] py-1 last:border-b-0"
-              >
+              <li key={tag.id} className="py-1.5">
                 <div className="flex items-center gap-2">
                   <span
                     aria-hidden
-                    className="h-2 w-2 shrink-0 rounded-full"
+                    className="h-2.5 w-2.5 shrink-0 rounded-full"
                     style={{ backgroundColor: preset.bg }}
                   />
                   <span className="num min-w-0 truncate text-sm font-medium">
@@ -112,7 +106,7 @@ export function TagManagerView({
                   <form
                     noValidate
                     aria-label={`Edit tag ${tag.name}`}
-                    className="flex flex-col gap-2 pb-2"
+                    className="mt-2 flex flex-col gap-2.5 rounded-[10px] bg-[var(--surface2)]/60 p-3"
                     onSubmit={(e) => {
                       e.preventDefault();
                       if (!editName.trim()) {
@@ -143,7 +137,7 @@ export function TagManagerView({
                           setEditName(e.target.value);
                           if (fieldError?.where === "edit") setFieldError(null);
                         }}
-                        className="min-h-11 w-full rounded-[10px] bg-[var(--surface2)] px-3 py-2.5 text-[15px] placeholder:text-[var(--dim)]"
+                        className="min-h-11 w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-[15px] placeholder:text-[var(--dim)]"
                       />
                       {fieldError?.where === "edit" && (
                         <span
@@ -169,7 +163,7 @@ export function TagManagerView({
                       </button>
                       <button
                         type="submit"
-                        className="px-2 text-sm font-semibold text-[var(--accent)]"
+                        className="rounded-full bg-[var(--accent)] px-4 text-sm font-semibold text-[var(--on-accent)]"
                       >
                         Simpan tag
                       </button>
@@ -178,12 +172,12 @@ export function TagManagerView({
                 )}
 
                 {deletingId === tag.id && (
-                  <div className="pb-2">
+                  <div className="mt-2 rounded-[10px] bg-[var(--surface2)]/60 p-3">
                     <p className="text-[13px]">
                       Hapus tag {tag.name}? Lepas dari {tag.count} medal,
                       karakternya tetap ada.
                     </p>
-                    <div className="flex gap-2">
+                    <div className="mt-2 flex gap-2">
                       <button
                         type="button"
                         aria-label={`Ya, hapus tag ${tag.name}`}
@@ -194,14 +188,14 @@ export function TagManagerView({
                             onNotice(`Tag ${tag.name} dihapus.`);
                           })
                         }
-                        className="px-1 text-[13px] font-semibold text-[var(--danger)]"
+                        className="rounded-full bg-[var(--danger)] px-3.5 text-[13px] font-semibold text-white"
                       >
                         Ya, hapus tag
                       </button>
                       <button
                         type="button"
                         onClick={() => setDeletingId(null)}
-                        className="px-1 text-[13px] font-medium text-[var(--dim)]"
+                        className="px-2 text-[13px] font-medium text-[var(--dim)]"
                       >
                         Batal
                       </button>
@@ -217,7 +211,7 @@ export function TagManagerView({
       <form
         noValidate
         aria-label="Tambah tag baru"
-        className="mt-3 flex flex-col gap-2"
+        className="flex flex-col gap-3 border-t border-[var(--border)] pt-4"
         onSubmit={(e) => {
           e.preventDefault();
           if (!newName.trim()) {
@@ -237,7 +231,7 @@ export function TagManagerView({
       >
         <label className="block">
           <span className="mb-1.5 block text-[13px] font-medium text-[var(--dim)]">
-            Tag baru
+            Tambah tag baru
           </span>
           <input
             aria-label="Nama tag baru"
@@ -249,7 +243,7 @@ export function TagManagerView({
               if (fieldError?.where === "new") setFieldError(null);
             }}
             placeholder="cth. Push sekarang"
-            className="min-h-11 w-full rounded-[10px] bg-[var(--surface2)] px-3 py-2.5 text-[15px] placeholder:text-[var(--dim)]"
+            className="min-h-11 w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface2)] px-3 py-2.5 text-[15px] placeholder:text-[var(--dim)]"
           />
           {fieldError?.where === "new" && (
             <span
@@ -275,7 +269,7 @@ export function TagManagerView({
         )}
         <button
           type="submit"
-          className="flex items-center gap-1 self-start px-1 text-sm font-semibold text-[var(--accent)]"
+          className="flex items-center gap-1 self-start rounded-full bg-[var(--accent)] px-4 text-sm font-semibold text-[var(--on-accent)] hover:opacity-90"
         >
           <Plus className="h-4 w-4" aria-hidden />
           Tambah tag

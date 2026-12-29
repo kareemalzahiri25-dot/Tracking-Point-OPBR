@@ -19,24 +19,31 @@ export function EmptyStateView({
   onResetFilter,
   onAddCharacter,
 }: EmptyStateViewProps) {
-  const message =
-    totalCount === 0
-      ? "Belum ada karakter. Ketuk Tambah untuk mulai mencatat."
-      : filter.kind === "tag"
-        ? `Belum ada medal dengan tag ${activeTagName ?? ""}. Pasang lewat Edit medal, atau lihat semua.`
-        : filter.kind === "untagged"
-          ? "Semua medal sudah punya tag."
-          : "Tidak ada nama yang cocok dengan pencarian ini.";
+  let message = "Tidak ada nama yang cocok dengan pencarian ini.";
+
+  if (totalCount === 0) {
+    message = "Belum ada karakter. Ketuk Tambah untuk mulai mencatat.";
+  } else if (filter.kind === "ready") {
+    message = "Belum ada medal yang siap craft (3 keping).";
+  } else if (filter.kind === "push") {
+    message = "Belum ada medal yang sedang di-push.";
+  } else if (filter.kind === "reached") {
+    message = "Belum ada medal yang mencapai target skor.";
+  } else if (filter.kind === "untagged") {
+    message = "Semua medal sudah punya tag.";
+  } else if (filter.kind === "tag") {
+    message = `Belum ada medal dengan tag ${activeTagName ?? ""}. Pasang lewat Edit medal, atau lihat semua.`;
+  }
 
   return (
-    <div className="py-10 text-center lg:col-span-2">
+    <div className="rounded-[14px] border border-[var(--border)] bg-[var(--surface)] px-6 py-10 text-center lg:col-span-2">
       <p className="mx-auto max-w-sm text-sm text-[var(--dim)]">{message}</p>
-      <div className="mt-3 flex flex-wrap justify-center gap-2">
+      <div className="mt-4 flex flex-wrap justify-center gap-2">
         {search.trim() !== "" && (
           <button
             type="button"
             onClick={onClearSearch}
-            className="rounded-full bg-[var(--surface2)] px-4 text-sm font-semibold text-[var(--accent)]"
+            className="rounded-full border border-[var(--border)] bg-[var(--surface2)] px-4 text-sm font-semibold text-[var(--accent)]"
           >
             Hapus pencarian
           </button>
@@ -45,7 +52,7 @@ export function EmptyStateView({
           <button
             type="button"
             onClick={onResetFilter}
-            className="rounded-full bg-[var(--surface2)] px-4 text-sm font-semibold text-[var(--accent)]"
+            className="rounded-full border border-[var(--border)] bg-[var(--surface2)] px-4 text-sm font-semibold text-[var(--accent)]"
           >
             Lihat semua
           </button>

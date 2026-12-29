@@ -6,9 +6,15 @@ import {
 } from "react";
 import {
   applySortOrderSlots,
+  getCharacterSummary,
+  isInProgress,
+  isTargetReached,
+  MAX_PIECES,
+  sortCharacters,
   type Character,
   type CharacterFormValues,
   type FilterState,
+  type SortOption,
 } from "../models/character.model";
 import {
   loadDatabase,
@@ -24,9 +30,9 @@ export function useCharactersController(
   const [db, setDb] = useState<AppDatabase>(() => loadDatabase());
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<FilterState>({ kind: "all" });
+  const [sortBy, setSortByState] = useState<SortOption>("manual");
   const [adding, setAdding] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
-  const [deletingId, setDeletingId] = useState<number | null>(null);
   const [sorting, setSorting] = useState(false);
   const [managingTags, setManagingTags] = useState(false);
   const [photoEditingId, setPhotoEditingId] = useState<number | null>(null);
@@ -45,27 +51,32 @@ export function useCharactersController(
     setDb(next);
   };
 
-  const untaggedCount = useMemo(
-    () => db.characters.filter((c) => c.tagIds.length === 0).length,
+  const summary = useMemo(
+    () => getCharacterSummary(db.characters),
     [db.characters],
   );
 
   const effectiveFilter: FilterState = useMemo(() => {
-    if (
-      filter.kind === "tag" &&
-      !db.tags.some((t) => t.id === filter.id)
-    ) {
+    if (filter.kind === "tag" && !db.tags.some((t) => t.id === filter.id)) {
       return { kind: "all" };
     }
     return filter;
   }, [filter, db.tags]);
 
-  const filterActive =
-    effectiveFilter.kind !== "all" || search.trim() !== "";
+  const filterActive = effectiveFilter.kind !== "all" || search.trim() !== "";
 
   const visibleCharacters = useMemo(() => {
     const query = search.trim().toLowerCase();
     const filtered = db.characters.filter((c) => {
+      if (effectiveFilter.kind === "ready" && c.pieces < MAX_PIECES) {
+        return false;
+      }
+      if (effectiveFilter.kind === "push" && !isInProgress(c)) {
+        return false;
+      }
+      if (effectiveFilter.kind === "reached" && !isTargetReached(c)) {
+        return false;
+      }
       if (effectiveFilter.kind === "untagged" && c.tagIds.length > 0) {
         return false;
       }
@@ -79,13 +90,22 @@ export function useCharactersController(
       return true;
     });
 
-    if (!dragOrder) return filtered;
-    const byId = new Map(filtered.map((c) => [c.id, c]));
+    const sorted = sortCharacters(filtered, sortBy);
+
+    if (!dragOrder || sortBy !== "manual") return sorted;
+    const byId = new Map(sorted.map((c) => [c.id, c]));
     const ordered = dragOrder
       .map((id) => byId.get(id))
       .filter((c): c is Character => c != null);
-    return ordered.length === filtered.length ? ordered : filtered;
-  }, [db.characters, search, effectiveFilter, dragOrder]);
+    return ordered.length === sorted.length ? ordered : sorted;
+  }, [db.characters, search, effectiveFilter, sortBy, dragOrder]);
+
+  const setSortBy = (next: SortOption) => {
+    setSortByState(next);
+    if (next !== "manual") {
+      setSorting(false);
+    }
+  };
 
   const addCharacter = (values: CharacterFormValues) => {
     const { tags, nextTagId, resolvedTagIds } = resolveTagsForCharacter(
@@ -158,7 +178,6 @@ export function useCharactersController(
       ...db,
       characters: db.characters.filter((c) => c.id !== id),
     });
-    setDeletingId(null);
     setEditingId(null);
     showNotice(`${targetName} dihapus.`);
   };
@@ -174,7 +193,7 @@ export function useCharactersController(
         ),
       });
       showNotice(
-        pieces >= 3
+        pieces >= MAX_PIECES
           ? `${targetName}: 3 keping, siap craft.`
           : `${targetName}: ${pieces} dari 3 keping.`,
       );
@@ -327,27 +346,39 @@ export function useCharactersController(
   };
 
   const toggleSorting = () => {
-    setSorting((v) => !v);
-    setAdding(false);
+    setSorting((prev) => {
+      const next = !prev;
+      if (next) {
+        setSortByState("manual");
+        setAdding(false);
+        setEditingId(null);
+        setManagingTags(false);
+      }
+      return next;
+    });
+  };
+
+  const openAdding = () => {
+    setSorting(false);
     setEditingId(null);
-    setDeletingId(null);
     setManagingTags(false);
+    setAdding(true);
   };
 
-  const toggleAdding = () => {
-    setAdding((v) => !v);
+  const openManagingTags = () => {
     setSorting(false);
-  };
-
-  const toggleManagingTags = () => {
-    setManagingTags((v) => !v);
-    setSorting(false);
+    setEditingId(null);
+    setAdding(false);
+    setManagingTags(true);
   };
 
   const registerCardRef = (id: number, el: HTMLElement | null) => {
     if (el) cardRefs.current.set(id, el);
     else cardRefs.current.delete(id);
   };
+
+  const editingCharacter =
+    db.characters.find((c) => c.id === editingId) ?? null;
 
   const photoCharacter =
     db.characters.find((c) => c.id === photoEditingId) ?? null;
@@ -357,23 +388,26 @@ export function useCharactersController(
     setDb,
     characters: db.characters,
     visibleCharacters,
-    untaggedCount,
+    summary,
     search,
     setSearch,
     filter: effectiveFilter,
     setFilter,
     filterActive,
+    sortBy,
+    setSortBy,
     adding,
     setAdding,
-    toggleAdding,
+    openAdding,
     editingId,
     setEditingId,
-    deletingId,
-    setDeletingId,
+    editingCharacter,
     sorting,
+    setSorting,
     toggleSorting,
     managingTags,
-    toggleManagingTags,
+    setManagingTags,
+    openManagingTags,
     photoEditingId,
     setPhotoEditingId,
     photoCharacter,

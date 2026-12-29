@@ -4,22 +4,28 @@ interface PiecesControlViewProps {
   value: number;
   onChange: (pieces: number) => void;
   label: string;
+  compact?: boolean;
 }
 
 export function PiecesControlView({
   value,
   onChange,
   label,
+  compact = false,
 }: PiecesControlViewProps) {
   const readyToCraft = value >= MAX_PIECES;
 
   return (
     <div
-      className="flex w-[148px] flex-col"
+      className={
+        compact
+          ? "flex items-center gap-2"
+          : "flex w-[148px] flex-col"
+      }
       role="group"
       aria-label={`${label}: ${value} dari ${MAX_PIECES}${readyToCraft ? ", siap craft" : ""}`}
     >
-      <div className="flex gap-2">
+      <div className="flex gap-1">
         {[1, 2, 3].map((step) => {
           const filled = value >= step;
           return (
@@ -29,7 +35,7 @@ export function PiecesControlView({
               aria-pressed={filled}
               aria-label={`${label} jadi ${step} dari ${MAX_PIECES}`}
               onClick={() => onChange(value === step ? step - 1 : step)}
-              className="flex min-h-11 w-11 items-center justify-center px-[3px]"
+              className="flex min-h-11 w-10 items-center justify-center px-[2px] sm:w-11 sm:px-[3px]"
             >
               <span
                 aria-hidden
@@ -39,7 +45,7 @@ export function PiecesControlView({
                     ? readyToCraft
                       ? "var(--craft-fill)"
                       : "var(--accent)"
-                    : "transparent",
+                    : "var(--surface2)",
                   boxShadow: filled
                     ? undefined
                     : "inset 0 0 0 1.5px var(--track)",
@@ -49,15 +55,18 @@ export function PiecesControlView({
           );
         })}
       </div>
+
       <span
         aria-hidden
-        className={`num -mt-1 text-center text-xs leading-tight ${
+        className={`num whitespace-nowrap text-[12px] leading-tight ${
+          compact ? "min-w-[26px] text-right" : "-mt-1 text-center"
+        } ${
           readyToCraft
             ? "font-semibold text-[var(--craft)]"
             : "font-medium text-[var(--dim)]"
         }`}
       >
-        {readyToCraft ? "Siap craft" : `${value} keping`}
+        {compact ? `${value}/${MAX_PIECES}` : readyToCraft ? "Siap craft" : `${value}/${MAX_PIECES}`}
       </span>
     </div>
   );

@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { Pencil, X } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
 import {
   getSisaText,
   MAX_CHARACTER_NAME_LENGTH,
@@ -14,7 +14,7 @@ import { PiecesControlView } from "./PiecesControlView";
 import { TagPickerView } from "./TagPickerView";
 
 interface CharacterFormViewProps {
-  title: string;
+  formLabel: string;
   submitLabel: string;
   initial?: Character;
   tags: TagWithCount[];
@@ -22,11 +22,13 @@ interface CharacterFormViewProps {
   currentPhoto?: string | null;
   onEditPhoto?: () => void;
   onCancel: () => void;
+  onDelete?: () => void;
   onSubmit: (values: CharacterFormValues) => void;
+  onPhotoEditorOpenChange?: (open: boolean) => void;
 }
 
 export function CharacterFormView({
-  title,
+  formLabel,
   submitLabel,
   initial,
   tags,
@@ -34,7 +36,9 @@ export function CharacterFormView({
   currentPhoto,
   onEditPhoto,
   onCancel,
+  onDelete,
   onSubmit,
+  onPhotoEditorOpenChange,
 }: CharacterFormViewProps) {
   const [name, setName] = useState(initial?.name ?? "");
   const [target, setTarget] = useState(
@@ -50,6 +54,7 @@ export function CharacterFormView({
   const [pendingNewTags, setPendingNewTags] = useState<NewTagInput[]>([]);
   const [photoDataUrl, setPhotoDataUrl] = useState<string | null>(null);
   const [photoEditorOpen, setPhotoEditorOpen] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState("");
   const [nameError, setNameError] = useState("");
   const nameErrorId = useId();
@@ -59,11 +64,16 @@ export function CharacterFormView({
     score: parseNumber(score),
   });
 
+  const setInnerPhotoEditor = (open: boolean) => {
+    setPhotoEditorOpen(open);
+    onPhotoEditorOpenChange?.(open);
+  };
+
   return (
     <form
       noValidate
-      aria-label={title}
-      className="mt-3 flex max-w-xl flex-col gap-3 rounded-[14px] bg-[var(--surface)] p-4"
+      aria-label={formLabel}
+      className="flex flex-col gap-4"
       onSubmit={(e) => {
         e.preventDefault();
         if (!name.trim()) {
@@ -89,21 +99,9 @@ export function CharacterFormView({
         }
       }}
     >
-      <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold">{title}</h3>
-        <button
-          type="button"
-          onClick={onCancel}
-          aria-label={`Tutup form ${title}`}
-          className="flex h-11 w-11 shrink-0 items-center justify-center text-[var(--dim)]"
-        >
-          <X className="h-4 w-4" aria-hidden />
-        </button>
-      </div>
-
       <label className="block">
         <span className="mb-1.5 block text-[13px] font-medium text-[var(--dim)]">
-          Nama
+          Nama karakter
         </span>
         <input
           aria-label="Nama karakter"
@@ -116,7 +114,7 @@ export function CharacterFormView({
             if (nameError) setNameError("");
           }}
           placeholder="cth. Gunko"
-          className="min-h-11 w-full rounded-[10px] bg-[var(--surface2)] px-3 py-2.5 text-[15px] placeholder:text-[var(--dim)]"
+          className="min-h-11 w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface2)] px-3 py-2.5 text-[15px] placeholder:text-[var(--dim)]"
         />
         {nameError && (
           <span
@@ -129,20 +127,21 @@ export function CharacterFormView({
         )}
       </label>
 
-      <div className="grid grid-cols-2 gap-2">
-        <NumFieldView label="Target score" value={target} onChange={setTarget} />
-        <NumFieldView label="Score" value={score} onChange={setScore} />
+      <div>
+        <div className="grid grid-cols-2 gap-3">
+          <NumFieldView label="Target score" value={target} onChange={setTarget} />
+          <NumFieldView label="Score saat ini" value={score} onChange={setScore} />
+        </div>
+        {sisaPreview && (
+          <p
+            className={`num mt-1.5 text-[13px] text-[var(--accent)] ${
+              sisaPreview === "Target tercapai" ? "font-semibold" : "font-medium"
+            }`}
+          >
+            {sisaPreview}
+          </p>
+        )}
       </div>
-
-      {sisaPreview && (
-        <p
-          className={`num text-[13px] text-[var(--accent)] ${
-            sisaPreview === "Target tercapai" ? "font-semibold" : "font-medium"
-          }`}
-        >
-          {sisaPreview}
-        </p>
-      )}
 
       <div>
         <span className="mb-1 block text-[13px] font-medium text-[var(--dim)]">
@@ -164,7 +163,7 @@ export function CharacterFormView({
       />
 
       <div>
-        <span className="mb-1 block text-[13px] font-medium text-[var(--dim)]">
+        <span className="mb-1.5 block text-[13px] font-medium text-[var(--dim)]">
           Foto
         </span>
         <div className="flex flex-wrap items-center gap-3">
@@ -173,12 +172,12 @@ export function CharacterFormView({
               <img
                 src={currentPhoto}
                 alt={`Foto ${initial.name}`}
-                className="h-[52px] w-[52px] shrink-0 rounded-[10px] object-cover"
+                className="h-14 w-14 shrink-0 rounded-[12px] border border-[var(--border)] object-cover"
               />
             ) : (
               <span
                 aria-hidden
-                className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-[10px] bg-[var(--surface2)] text-lg font-semibold text-[var(--dim)]"
+                className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[12px] border border-[var(--border)] bg-[var(--surface2)] text-lg font-semibold text-[var(--dim)]"
               >
                 {initial.name.trim().charAt(0).toUpperCase() || "?"}
               </span>
@@ -188,18 +187,18 @@ export function CharacterFormView({
               <img
                 src={photoDataUrl}
                 alt="Pratinjau foto baru"
-                className="h-[52px] w-[52px] shrink-0 rounded-[10px] object-cover"
+                className="h-14 w-14 shrink-0 rounded-[12px] border border-[var(--border)] object-cover"
               />
             )
           )}
 
           <button
             type="button"
-            onClick={() => (initial ? onEditPhoto?.() : setPhotoEditorOpen(true))}
+            onClick={() => (initial ? onEditPhoto?.() : setInnerPhotoEditor(true))}
             aria-label={
               initial ? `Ubah foto ${initial.name}` : "Pilih foto karakter baru"
             }
-            className="flex items-center gap-1.5 px-1 text-sm font-semibold text-[var(--accent)]"
+            className="flex items-center gap-1.5 rounded-[10px] border border-[var(--border)] bg-[var(--surface2)] px-3 text-sm font-semibold text-[var(--accent)] hover:border-[var(--border-hover)]"
           >
             <Pencil className="h-4 w-4" aria-hidden />
             {initial ? "Ubah foto" : photoDataUrl ? "Ubah foto" : "Pilih foto"}
@@ -209,7 +208,7 @@ export function CharacterFormView({
             <button
               type="button"
               onClick={() => setPhotoDataUrl(null)}
-              className="px-1 text-sm font-medium text-[var(--danger)]"
+              className="px-2 text-sm font-medium text-[var(--danger)]"
             >
               Hapus foto
             </button>
@@ -221,7 +220,7 @@ export function CharacterFormView({
             name={name.trim() || "karakter baru"}
             currentPhoto={photoDataUrl}
             canRestoreDefault={false}
-            onClose={() => setPhotoEditorOpen(false)}
+            onClose={() => setInnerPhotoEditor(false)}
             onSavePhoto={(dataUrl) => setPhotoDataUrl(dataUrl)}
             onRemovePhoto={
               photoDataUrl ? () => setPhotoDataUrl(null) : undefined
@@ -239,20 +238,53 @@ export function CharacterFormView({
         </p>
       )}
 
-      <div className="flex justify-end gap-2">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="px-2 text-sm font-medium text-[var(--dim)]"
-        >
-          Batal
-        </button>
-        <button
-          type="submit"
-          className="rounded-full bg-[var(--accent)] px-5 text-sm font-semibold text-[var(--on-accent)]"
-        >
-          {submitLabel}
-        </button>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-3">
+        {onDelete ? (
+          confirmDelete ? (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={onDelete}
+                className="rounded-full bg-[var(--danger)] px-3.5 text-[13px] font-semibold text-white"
+              >
+                Ya, hapus
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(false)}
+                className="px-2 text-[13px] font-medium text-[var(--dim)]"
+              >
+                Batal
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(true)}
+              className="flex items-center gap-1 px-1 text-[13px] font-medium text-[var(--danger)]"
+            >
+              <Trash2 className="h-4 w-4" aria-hidden /> Hapus
+            </button>
+          )
+        ) : (
+          <span />
+        )}
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onCancel}
+            className="px-3 text-sm font-medium text-[var(--dim)]"
+          >
+            Batal
+          </button>
+          <button
+            type="submit"
+            className="rounded-full bg-[var(--accent)] px-5 text-sm font-semibold text-[var(--on-accent)] hover:opacity-90"
+          >
+            {submitLabel}
+          </button>
+        </div>
       </div>
     </form>
   );

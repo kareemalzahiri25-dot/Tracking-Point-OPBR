@@ -17,11 +17,13 @@ tracking-medal-warna-opbr/
 │   ├── models/                         # Model: tipe data, seed, utilitas & penyimpanan
 │   │   ├── character.model.ts
 │   │   ├── tag.model.ts
+│   │   ├── theme.model.ts
 │   │   ├── seed.data.ts
 │   │   └── storage.model.ts
 │   ├── controllers/                    # Controller: logika bisnis & state hooks
 │   │   ├── useCharactersController.ts
 │   │   ├── useTagsController.ts
+│   │   ├── useThemeController.ts
 │   │   ├── usePhotoEditorController.ts
 │   │   └── useToastController.ts
 │   ├── views/                          # View: komponen UI React
@@ -32,9 +34,11 @@ tracking-medal-warna-opbr/
 │   │   │   ├── EmptyStateView.tsx
 │   │   │   ├── FilterBarView.tsx
 │   │   │   ├── HeaderView.tsx
+│   │   │   ├── ModalSheetView.tsx
 │   │   │   ├── NumFieldView.tsx
 │   │   │   ├── PhotoEditorModalView.tsx
 │   │   │   ├── PiecesControlView.tsx
+│   │   │   ├── SummaryStripView.tsx
 │   │   │   ├── TagManagerView.tsx
 │   │   │   ├── TagPickerView.tsx
 │   │   │   └── ToastView.tsx
