@@ -1,4 +1,5 @@
-import { DEFAULT_PHOTOS } from "../assets/photos";
+import { getMedalSrc } from "../assets/medals/library";
+import { DEFAULT_PHOTOS, isDefaultMedalId } from "../assets/photos";
 import type { NewTagInput } from "./tag.model";
 
 export interface Character {
@@ -8,6 +9,8 @@ export interface Character {
   score: number | null;
   pieces: number;
   photoDataUrl: string | null;
+  /** Referensi ke gambar medal reusable di MEDAL_LIBRARY (opsional). */
+  medalKey?: string | null;
   photoHidden: boolean;
   hasDefaultPhoto: boolean;
   tagIds: number[];
@@ -21,6 +24,7 @@ export interface CharacterFormValues {
   score: number | null;
   pieces: number;
   photoDataUrl: string | null;
+  medalKey?: string | null;
   tagIds: number[];
   newTags: NewTagInput[];
 }
@@ -148,10 +152,21 @@ export function sortCharacters(
 
 export function getDisplayPhoto(c: Character): string | null {
   if (c.photoDataUrl) return c.photoDataUrl;
+  if (!c.photoHidden && c.medalKey) {
+    const medalSrc = getMedalSrc(c.medalKey);
+    if (medalSrc) return medalSrc;
+  }
   if (!c.photoHidden && c.hasDefaultPhoto) {
     return DEFAULT_PHOTOS[c.id] ?? null;
   }
   return null;
+}
+
+/** True bila foto yang sedang tampil adalah ikon medal bulat transparan (cocok pakai object-contain). */
+export function isRoundMedalDisplay(c: Character): boolean {
+  if (c.photoDataUrl || c.photoHidden) return false;
+  if (c.medalKey && getMedalSrc(c.medalKey)) return true;
+  return c.hasDefaultPhoto && isDefaultMedalId(c.id);
 }
 
 /**

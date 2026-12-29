@@ -49,7 +49,7 @@ export function usePhotoEditorController({
   onClose,
   onSavePhoto,
 }: UsePhotoEditorParams) {
-  const [view, setView] = useState<"menu" | "crop">("menu");
+  const [view, setView] = useState<"menu" | "crop" | "library">("menu");
   const [source, setSource] = useState<HTMLImageElement | null>(null);
   const [rotation, setRotation] = useState(0);
   const [zoom, setZoom] = useState(1);

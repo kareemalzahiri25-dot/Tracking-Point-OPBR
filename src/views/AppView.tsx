@@ -1,9 +1,10 @@
 import { useState } from "react";
+import { DEFAULT_MEDAL_KEY_BY_ID } from "../assets/medals/library";
 import { useCharactersController } from "../controllers/useCharactersController";
 import { useTagsController } from "../controllers/useTagsController";
 import { useThemeController } from "../controllers/useThemeController";
 import { useToastController } from "../controllers/useToastController";
-import { getDisplayPhoto } from "../models/character.model";
+import { getDisplayPhoto, isRoundMedalDisplay } from "../models/character.model";
 import type { TagWithCount } from "../models/tag.model";
 import { CharacterCardView } from "./components/CharacterCardView";
 import { CharacterFormView } from "./components/CharacterFormView";
@@ -200,14 +201,21 @@ export function AppView() {
         <PhotoEditorModalView
           name={charCtrl.photoCharacter.name}
           currentPhoto={getDisplayPhoto(charCtrl.photoCharacter)}
+          currentMedalKey={charCtrl.photoCharacter.medalKey}
+          isRoundMedal={isRoundMedalDisplay(charCtrl.photoCharacter)}
           canRestoreDefault={
             charCtrl.photoCharacter.hasDefaultPhoto &&
             (charCtrl.photoCharacter.photoDataUrl != null ||
-              charCtrl.photoCharacter.photoHidden)
+              charCtrl.photoCharacter.photoHidden ||
+              (charCtrl.photoCharacter.medalKey ?? null) !==
+                (DEFAULT_MEDAL_KEY_BY_ID[charCtrl.photoCharacter.id] ?? null))
           }
           onClose={() => charCtrl.setPhotoEditingId(null)}
           onSavePhoto={(dataUrl) =>
             charCtrl.setCharacterPhoto(charCtrl.photoCharacter!.id, dataUrl)
+          }
+          onSelectMedal={(key) =>
+            charCtrl.setCharacterMedal(charCtrl.photoCharacter!.id, key)
           }
           onRestoreDefault={() =>
             charCtrl.restoreDefaultPhoto(charCtrl.photoCharacter!.id)

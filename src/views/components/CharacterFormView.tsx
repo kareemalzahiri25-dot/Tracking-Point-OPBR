@@ -1,7 +1,9 @@
 import { useId, useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
+import { getMedalSrc } from "../../assets/medals/library";
 import {
   getSisaText,
+  isRoundMedalDisplay,
   MAX_CHARACTER_NAME_LENGTH,
   parseNumber,
   type Character,
@@ -53,6 +55,7 @@ export function CharacterFormView({
   );
   const [pendingNewTags, setPendingNewTags] = useState<NewTagInput[]>([]);
   const [photoDataUrl, setPhotoDataUrl] = useState<string | null>(null);
+  const [medalKey, setMedalKey] = useState<string | null>(null);
   const [photoEditorOpen, setPhotoEditorOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState("");
@@ -68,6 +71,9 @@ export function CharacterFormView({
     setPhotoEditorOpen(open);
     onPhotoEditorOpenChange?.(open);
   };
+
+  const newCharPreview = photoDataUrl ?? getMedalSrc(medalKey);
+  const newCharIsRoundMedal = !photoDataUrl && medalKey != null;
 
   return (
     <form
@@ -89,6 +95,7 @@ export function CharacterFormView({
             score: parseNumber(score),
             pieces,
             photoDataUrl: initial ? null : photoDataUrl,
+            medalKey: initial ? null : medalKey,
             tagIds: selectedTagIds,
             newTags: pendingNewTags,
           });
@@ -172,7 +179,11 @@ export function CharacterFormView({
               <img
                 src={currentPhoto}
                 alt={`Foto ${initial.name}`}
-                className="h-14 w-14 shrink-0 rounded-[12px] border border-[var(--border)] object-cover"
+                className={`h-14 w-14 shrink-0 rounded-[12px] ${
+                  isRoundMedalDisplay(initial)
+                    ? "bg-[var(--surface2)] object-contain p-0.5"
+                    : "border border-[var(--border)] object-cover"
+                }`}
               />
             ) : (
               <span
@@ -183,11 +194,15 @@ export function CharacterFormView({
               </span>
             )
           ) : (
-            photoDataUrl && (
+            newCharPreview && (
               <img
-                src={photoDataUrl}
+                src={newCharPreview}
                 alt="Pratinjau foto baru"
-                className="h-14 w-14 shrink-0 rounded-[12px] border border-[var(--border)] object-cover"
+                className={`h-14 w-14 shrink-0 rounded-[12px] ${
+                  newCharIsRoundMedal
+                    ? "bg-[var(--surface2)] object-contain p-0.5"
+                    : "border border-[var(--border)] object-cover"
+                }`}
               />
             )
           )}
@@ -201,13 +216,16 @@ export function CharacterFormView({
             className="flex items-center gap-1.5 rounded-[10px] border border-[var(--border)] bg-[var(--surface2)] px-3 text-sm font-semibold text-[var(--accent)] hover:border-[var(--border-hover)]"
           >
             <Pencil className="h-4 w-4" aria-hidden />
-            {initial ? "Ubah foto" : photoDataUrl ? "Ubah foto" : "Pilih foto"}
+            {initial ? "Ubah foto" : newCharPreview ? "Ubah foto" : "Pilih foto"}
           </button>
 
-          {!initial && photoDataUrl && (
+          {!initial && newCharPreview && (
             <button
               type="button"
-              onClick={() => setPhotoDataUrl(null)}
+              onClick={() => {
+                setPhotoDataUrl(null);
+                setMedalKey(null);
+              }}
               className="px-2 text-sm font-medium text-[var(--danger)]"
             >
               Hapus foto
@@ -218,12 +236,26 @@ export function CharacterFormView({
         {!initial && photoEditorOpen && (
           <PhotoEditorModalView
             name={name.trim() || "karakter baru"}
-            currentPhoto={photoDataUrl}
+            currentPhoto={newCharPreview}
+            currentMedalKey={medalKey}
+            isRoundMedal={newCharIsRoundMedal}
             canRestoreDefault={false}
             onClose={() => setInnerPhotoEditor(false)}
-            onSavePhoto={(dataUrl) => setPhotoDataUrl(dataUrl)}
+            onSavePhoto={(dataUrl) => {
+              setPhotoDataUrl(dataUrl);
+              setMedalKey(null);
+            }}
+            onSelectMedal={(key) => {
+              setMedalKey(key);
+              setPhotoDataUrl(null);
+            }}
             onRemovePhoto={
-              photoDataUrl ? () => setPhotoDataUrl(null) : undefined
+              newCharPreview
+                ? () => {
+                    setPhotoDataUrl(null);
+                    setMedalKey(null);
+                  }
+                : undefined
             }
           />
         )}

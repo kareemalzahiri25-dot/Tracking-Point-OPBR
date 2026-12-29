@@ -1,10 +1,13 @@
+import { DEFAULT_MEDAL_KEY_BY_ID } from "../assets/medals/library";
 import type { Character } from "./character.model";
 
 const RAW_SEED_CHARACTERS = [
-  { no: 1, name: "Gunko" },
+  { no: 1, name: "Doll" },
   { no: 2, name: "Blackbeard (Teach)" },
   { no: 3, name: "Luffy (Wano)" },
-  { no: 4, name: "Luffy (baju merah)" },
+  { no: 34, name: "Luffy (Onigashima)" },
+  { no: 35, name: "Luffy ft Law" },
+  { no: 4, name: "Luffy 2 Years" },
   { no: 5, name: "Rob Lucci" },
   { no: 6, name: "Kaido" },
   { no: 7, name: "Vivi" },
@@ -23,7 +26,7 @@ const RAW_SEED_CHARACTERS = [
   { no: 20, name: "Luffy & Law" },
   { no: 21, name: "Katakuri (Defender)" },
   { no: 22, name: "Katakuri (Attacker)" },
-  { no: 23, name: "Luffy Snakeman" },
+  { no: 23, name: "Luffy Boundman" },
   { no: 24, name: "Franky" },
   { no: 25, name: "Smoker" },
   { no: 26, name: "Alvida" },
@@ -44,6 +47,7 @@ export function createSeedCharacters(): Character[] {
     score: null,
     pieces: 0,
     photoDataUrl: null,
+    medalKey: DEFAULT_MEDAL_KEY_BY_ID[c.no] ?? null,
     photoHidden: false,
     hasDefaultPhoto: true,
     tagIds: [],

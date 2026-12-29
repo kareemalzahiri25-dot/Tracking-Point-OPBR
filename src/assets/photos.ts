@@ -1,9 +1,4 @@
-import p1 from "./01-gunko.jpg";
-import p2 from "./02-blackbeard-teach.jpg";
-import p3 from "./03-luffy-wano.jpg";
-import p4 from "./04-luffy-baju-merah.jpg";
-import p5 from "./05-rob-lucci.jpg";
-import p6 from "./06-kaido.jpg";
+import { DEFAULT_MEDAL_KEY_BY_ID, getMedalSrc } from "./medals/library";
 import p7 from "./07-vivi.jpg";
 import p8 from "./08-tashigi.jpg";
 import p9 from "./09-sanji.jpg";
@@ -18,9 +13,6 @@ import p17 from "./17-law.jpg";
 import p18 from "./18-luffy-topi-jerami.jpg";
 import p19 from "./19-cavendish.jpg";
 import p20 from "./20-luffy-law.jpg";
-import p21 from "./21-katakuri-defender.jpg";
-import p22 from "./22-katakuri-attacker.jpg";
-import p23 from "./23-luffy-snakeman.jpg";
 import p24 from "./24-franky.jpg";
 import p25 from "./25-smoker.jpg";
 import p26 from "./26-alvida.jpg";
@@ -30,15 +22,14 @@ import p29 from "./29-buchi.jpg";
 import p30 from "./30-johnny.jpg";
 import p31 from "./31-yosaku.jpg";
 import p32 from "./32-koby.jpg";
-import p33 from "./33-cracker.jpg";
 
 export const DEFAULT_PHOTOS: Record<number, string> = {
-  1: p1,
-  2: p2,
-  3: p3,
-  4: p4,
-  5: p5,
-  6: p6,
+  1: getMedalSrc(DEFAULT_MEDAL_KEY_BY_ID[1])!,
+  2: getMedalSrc(DEFAULT_MEDAL_KEY_BY_ID[2])!,
+  3: getMedalSrc(DEFAULT_MEDAL_KEY_BY_ID[3])!,
+  4: getMedalSrc(DEFAULT_MEDAL_KEY_BY_ID[4])!,
+  5: getMedalSrc(DEFAULT_MEDAL_KEY_BY_ID[5])!,
+  6: getMedalSrc(DEFAULT_MEDAL_KEY_BY_ID[6])!,
   7: p7,
   8: p8,
   9: p9,
@@ -53,9 +44,9 @@ export const DEFAULT_PHOTOS: Record<number, string> = {
   18: p18,
   19: p19,
   20: p20,
-  21: p21,
-  22: p22,
-  23: p23,
+  21: getMedalSrc(DEFAULT_MEDAL_KEY_BY_ID[21])!,
+  22: getMedalSrc(DEFAULT_MEDAL_KEY_BY_ID[22])!,
+  23: getMedalSrc(DEFAULT_MEDAL_KEY_BY_ID[23])!,
   24: p24,
   25: p25,
   26: p26,
@@ -65,5 +56,11 @@ export const DEFAULT_PHOTOS: Record<number, string> = {
   30: p30,
   31: p31,
   32: p32,
-  33: p33,
+  33: getMedalSrc(DEFAULT_MEDAL_KEY_BY_ID[33])!,
+  34: getMedalSrc(DEFAULT_MEDAL_KEY_BY_ID[34])!,
+  35: getMedalSrc(DEFAULT_MEDAL_KEY_BY_ID[35])!,
 };
+
+export function isDefaultMedalId(id: number): boolean {
+  return id in DEFAULT_MEDAL_KEY_BY_ID;
+}

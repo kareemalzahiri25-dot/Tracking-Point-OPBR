@@ -10,6 +10,7 @@ import {
   getDisplayPhoto,
   getProgressPercent,
   getSisaText,
+  isRoundMedalDisplay,
   isTargetReached,
   MAX_PIECES,
   type Character,
@@ -53,6 +54,7 @@ export function CharacterCardView({
   onOpenEdit,
 }: CharacterCardViewProps) {
   const photo = getDisplayPhoto(c);
+  const roundMedal = isRoundMedalDisplay(c);
   const sisaText = getSisaText(c);
   const progress = getProgressPercent(c);
   const reached = isTargetReached(c);
@@ -66,7 +68,11 @@ export function CharacterCardView({
       width={450}
       height={450}
       loading="lazy"
-      className="h-14 w-14 shrink-0 rounded-[12px] border border-[var(--border)] object-cover"
+      className={`h-14 w-14 shrink-0 rounded-[12px] ${
+        roundMedal
+          ? "object-contain p-0.5"
+          : "border border-[var(--border)] object-cover"
+      }`}
     />
   ) : (
     <span

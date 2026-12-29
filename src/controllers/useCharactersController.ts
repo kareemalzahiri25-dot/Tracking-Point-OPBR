@@ -4,6 +4,7 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
 } from "react";
+import { DEFAULT_MEDAL_KEY_BY_ID } from "../assets/medals/library";
 import {
   applySortOrderSlots,
   getCharacterSummary,
@@ -124,6 +125,7 @@ export function useCharactersController(
       score: values.score,
       pieces: values.pieces,
       photoDataUrl: values.photoDataUrl,
+      medalKey: values.photoDataUrl ? null : (values.medalKey ?? null),
       photoHidden: false,
       hasDefaultPhoto: false,
       tagIds: resolvedTagIds,
@@ -214,14 +216,20 @@ export function useCharactersController(
       ...db,
       characters: db.characters.map((c) =>
         c.id === id
-          ? { ...c, photoDataUrl, photoHidden: false, updatedAt: Date.now() }
+          ? {
+              ...c,
+              photoDataUrl,
+              medalKey: null,
+              photoHidden: false,
+              updatedAt: Date.now(),
+            }
           : c,
       ),
     });
     showNotice(`Foto ${targetName} tersimpan.`);
   };
 
-  const restoreDefaultPhoto = (id: number) => {
+  const setCharacterMedal = (id: number, medalKey: string) => {
     const targetName =
       db.characters.find((c) => c.id === id)?.name ?? "Karakter";
     persist({
@@ -231,6 +239,28 @@ export function useCharactersController(
           ? {
               ...c,
               photoDataUrl: null,
+              medalKey,
+              photoHidden: false,
+              updatedAt: Date.now(),
+            }
+          : c,
+      ),
+    });
+    showNotice(`Gambar medal ${targetName} diperbarui.`);
+  };
+
+  const restoreDefaultPhoto = (id: number) => {
+    const targetName =
+      db.characters.find((c) => c.id === id)?.name ?? "Karakter";
+    const defaultMedal = DEFAULT_MEDAL_KEY_BY_ID[id] ?? null;
+    persist({
+      ...db,
+      characters: db.characters.map((c) =>
+        c.id === id
+          ? {
+              ...c,
+              photoDataUrl: null,
+              medalKey: defaultMedal,
               photoHidden: false,
               updatedAt: Date.now(),
             }
@@ -250,6 +280,7 @@ export function useCharactersController(
           ? {
               ...c,
               photoDataUrl: null,
+              medalKey: null,
               photoHidden: true,
               updatedAt: Date.now(),
             }
@@ -422,6 +453,7 @@ export function useCharactersController(
     deleteCharacter,
     setPieces,
     setCharacterPhoto,
+    setCharacterMedal,
     restoreDefaultPhoto,
     removeCharacterPhoto,
   };
