@@ -35,7 +35,7 @@ export function PiecesControlView({
               aria-pressed={filled}
               aria-label={`${label} jadi ${step} dari ${MAX_PIECES}`}
               onClick={() => onChange(value === step ? step - 1 : step)}
-              className="flex min-h-11 w-10 items-center justify-center px-[2px] sm:w-11 sm:px-[3px]"
+              className="flex min-h-11 w-8 cursor-pointer items-center justify-center px-[2px] sm:w-10 sm:px-[3px]"
             >
               <span
                 aria-hidden

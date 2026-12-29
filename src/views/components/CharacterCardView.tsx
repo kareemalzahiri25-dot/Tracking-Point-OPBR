@@ -68,7 +68,7 @@ export function CharacterCardView({
       width={450}
       height={450}
       loading="lazy"
-      className={`h-14 w-14 shrink-0 rounded-[12px] ${
+      className={`h-12 w-12 shrink-0 rounded-[12px] sm:h-14 sm:w-14 ${
         roundMedal
           ? "object-contain p-0.5"
           : "border border-[var(--border)] object-cover"
@@ -77,7 +77,7 @@ export function CharacterCardView({
   ) : (
     <span
       aria-hidden
-      className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[12px] border border-[var(--border)] bg-[var(--surface2)] text-lg font-semibold text-[var(--dim)]"
+      className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[12px] border border-[var(--border)] bg-[var(--surface2)] text-base font-semibold text-[var(--dim)] sm:h-14 sm:w-14 sm:text-lg"
     >
       {c.name.trim().charAt(0).toUpperCase() || "?"}
     </span>
@@ -102,7 +102,7 @@ export function CharacterCardView({
         borderLeftWidth: readyToCraft ? "4px" : undefined,
       }}
     >
-      <div className="flex items-start gap-3.5 p-4">
+      <div className="flex items-start gap-3 p-3.5 sm:gap-3.5 sm:p-4">
         {sorting && (
           <button
             type="button"
@@ -125,7 +125,7 @@ export function CharacterCardView({
             type="button"
             onClick={onEditPhoto}
             aria-label={`Edit foto ${c.name}`}
-            className="group/photo relative h-14 w-14 shrink-0 self-start overflow-hidden rounded-[12px]"
+            className="group/photo relative h-12 w-12 shrink-0 self-start overflow-hidden rounded-[12px] sm:h-14 sm:w-14"
           >
             {photoEl}
             <span
@@ -154,8 +154,8 @@ export function CharacterCardView({
             className="-m-1 flex min-h-14 min-w-0 flex-1 flex-col items-start justify-center rounded-[10px] p-1 text-left"
           >
             <span className="flex w-full items-start justify-between gap-2">
-              <span className="flex min-w-0 items-center gap-2">
-                <span className="truncate text-sm font-bold leading-snug tracking-[-0.01em] text-[var(--text)] sm:text-[15px]">
+              <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="text-sm font-bold leading-snug tracking-[-0.01em] text-[var(--text)] sm:text-[15px]">
                   {c.name}
                 </span>
                 {readyToCraft && (
@@ -166,7 +166,7 @@ export function CharacterCardView({
               </span>
               <Pencil
                 aria-hidden
-                className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--dim)] opacity-0 transition-opacity group-hover:opacity-100"
+                className="mt-0.5 hidden h-3.5 w-3.5 shrink-0 text-[var(--dim)] opacity-0 transition-opacity group-hover:opacity-100 sm:block"
               />
             </span>
 
@@ -246,7 +246,7 @@ export function CharacterCardView({
 
       {!sorting && (
         <div
-          className="flex items-center justify-between gap-2 border-t px-4 py-1"
+          className="flex items-center justify-between gap-2 border-t px-3.5 py-0.5 sm:px-4 sm:py-1"
           style={{
             borderColor: readyToCraft
               ? "rgba(217, 119, 6, 0.25)"

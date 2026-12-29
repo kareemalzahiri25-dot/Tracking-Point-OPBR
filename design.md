@@ -42,9 +42,9 @@ Dokumen ini menjadi acuan tunggal saat meredesain halaman yang ada maupun saat m
 ### Dimensi & Responsivitas Shell
 - **Container luar:** `p-2 sm:p-4`, tinggi viewport `h-screen` di desktop (`max-w-[1580px]`). Di mobile/layar sempit, shell tetap bebas horizontal overflow (`min-w-0`, `overflow-hidden`).
 - **Floating shell:** `rounded-[24px] sm:rounded-[32px]`, padding `p-3 sm:p-4 lg:p-5`, gap antara sidebar dan konten `gap-3 sm:gap-5`.
-- **Sidebar:**
-  - Mobile/tablet (`< lg`): mode rel ikon `w-[66px]`, `rounded-[18px]`.
-  - Desktop (`>= lg`): `w-[238px]`, `rounded-[24px]`; dapat diciutkan manual ke `w-[68px]`.
+- **Sidebar & Mobile Drawer:**
+  - Mobile/tablet (`< lg`): **full-bleed** tanpa rel sidebar permanen; navigasi dibuka lewat tombol hamburger (`Menu`, `44×44px`) di topbar sebagai **slide-in drawer navy** (`w-[min(280px,82vw)]`) dengan tombol tutup (`X`), backdrop blur, dan dukungan `Escape`.
+  - Desktop (`>= lg`): sidebar tetap `w-[238px]`, `rounded-[24px]`; dapat diciutkan manual ke `w-[68px]`.
   - Item navigasi aktif memakai **potongan pil menyatu ke kanan** (`rounded-l-full`, latar `--surface`, teks `--sidebar-active-text`, ikon `--accent`).
   - Bagian bawah sidebar (`border-t border-white/10`): tombol `Ciutkan Menu` (desktop) dan toggle `Mode Gelap / Mode Terang`.
 - **Topbar:** satu baris bersih dengan `border-b border-[var(--border)]`:

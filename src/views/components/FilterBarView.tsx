@@ -67,7 +67,7 @@ export function FilterBarView({
   return (
     <section
       aria-label="Pencarian, sortir, dan filter"
-      className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3.5 sm:p-4"
+      className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-3 sm:p-4"
     >
       <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
         <div className="relative min-w-0 flex-1">
@@ -143,7 +143,7 @@ export function FilterBarView({
       <div
         role="group"
         aria-label="Filter status dan tag"
-        className="no-scrollbar flex gap-2 overflow-x-auto pb-0.5 lg:flex-wrap"
+        className="no-scrollbar -mx-3 flex gap-2 overflow-x-auto px-3 pb-0.5 sm:mx-0 sm:px-0 lg:flex-wrap"
       >
         <FilterChip
           label={`Semua ${totalCount}`}

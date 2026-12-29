@@ -157,6 +157,12 @@ body {
   background: transparent;
 }
 
+@media (min-width: 1024px) {
+  .desktop-shell-shadow {
+    box-shadow: var(--shadow-shell);
+  }
+}
+
 @layer base {
   button,
   [role="button"],

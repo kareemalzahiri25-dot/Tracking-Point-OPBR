@@ -34,6 +34,7 @@ export function AppView() {
   const tagCtrl = useTagsController(charCtrl.db, charCtrl.setDb);
   const [addPhotoEditorOpen, setAddPhotoEditorOpen] = useState(false);
   const [activePage, setActivePage] = useState<AppPage>("tracking");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(
     loadInitialCollapsed,
   );
@@ -56,30 +57,30 @@ export function AppView() {
       : undefined;
 
   return (
-    <div className="pt-safe pb-safe flex h-[100dvh] items-center justify-center overflow-hidden bg-[var(--bg)] p-2 text-[var(--text)] sm:p-4">
-      <div
-        className="relative flex h-[calc(100dvh-1rem)] w-full max-w-[1580px] flex-row gap-3 overflow-hidden rounded-[24px] border border-[var(--border)] bg-[var(--surface)] p-3 sm:h-[calc(100dvh-2rem)] sm:gap-5 sm:rounded-[32px] sm:p-4 lg:p-5"
-        style={{ boxShadow: "var(--shadow-shell)" }}
-      >
+    <div className="flex h-[100dvh] items-center justify-center overflow-hidden bg-[var(--surface)] text-[var(--text)] lg:bg-[var(--bg)] lg:p-4">
+      <div className="desktop-shell-shadow relative flex h-full w-full max-w-[1580px] flex-row overflow-hidden bg-[var(--surface)] lg:h-[calc(100dvh-2rem)] lg:gap-5 lg:rounded-[32px] lg:border lg:border-[var(--border)] lg:p-5">
         <SidebarView
           activePage={activePage}
           onSelectPage={setActivePage}
           totalCount={charCtrl.summary.total}
           collapsed={sidebarCollapsed}
           onToggleCollapse={toggleSidebarCollapsed}
+          mobileOpen={mobileMenuOpen}
+          onCloseMobile={() => setMobileMenuOpen(false)}
           theme={theme}
           onToggleTheme={toggleTheme}
         />
 
-        <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <main className="flex min-w-0 flex-1 flex-col overflow-hidden bg-[var(--bg)] lg:bg-transparent">
           <TopbarView
             title="Tracking Medal Warna"
             managingTags={charCtrl.managingTags}
+            onOpenMenu={() => setMobileMenuOpen(true)}
             onOpenTags={charCtrl.openManagingTags}
             onOpenAdd={charCtrl.openAdding}
           />
 
-          <div className="main-scroll flex-1 space-y-4 overflow-y-auto pt-4 pr-1 pb-16 sm:pt-5 sm:pr-2 lg:pb-6">
+          <div className="main-scroll flex-1 space-y-3.5 overflow-y-auto px-3 pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+1.5rem)] sm:space-y-4 sm:px-4 sm:pt-4 lg:px-0 lg:pt-5 lg:pr-2 lg:pb-6">
             <FilterBarView
               search={charCtrl.search}
               onSearchChange={charCtrl.setSearch}
