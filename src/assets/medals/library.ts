@@ -42,7 +42,12 @@ const MEDAL_MAP = new Map<string, MedalLibraryItem>(
 
 export function getMedalSrc(key: string | null | undefined): string | null {
   if (!key) return null;
-  return MEDAL_MAP.get(key)?.src ?? null;
+  const local = MEDAL_MAP.get(key);
+  if (local) return local.src;
+  if (key.startsWith("img_icon_medal_")) {
+    return `/medal-assets/medals/${key}.webp`;
+  }
+  return null;
 }
 
 export const DEFAULT_MEDAL_KEY_BY_ID: Record<number, string> = {

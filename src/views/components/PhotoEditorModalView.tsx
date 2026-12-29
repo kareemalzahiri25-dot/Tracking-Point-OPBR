@@ -1,18 +1,15 @@
-import { useMemo, useState } from "react";
 import {
   Camera,
-  Check,
   Crop,
   ImagePlus,
   LayoutGrid,
   RotateCcw,
   RotateCw,
-  Search,
   Trash2,
   X,
 } from "lucide-react";
-import { MEDAL_LIBRARY } from "../../assets/medals/library";
 import { usePhotoEditorController } from "../../controllers/usePhotoEditorController";
+import { MedalGalleryView } from "./MedalGalleryView";
 
 interface PhotoEditorModalViewProps {
   name: string;
@@ -44,15 +41,6 @@ export function PhotoEditorModalView({
     onClose,
     onSavePhoto,
   });
-  const [libraryQuery, setLibraryQuery] = useState("");
-
-  const filteredLibrary = useMemo(() => {
-    const q = libraryQuery.trim().toLowerCase();
-    if (!q) return MEDAL_LIBRARY;
-    return MEDAL_LIBRARY.filter((item) =>
-      item.label.toLowerCase().includes(q),
-    );
-  }, [libraryQuery]);
 
   const menuButtonClass =
     "flex w-full items-center gap-3 rounded-[10px] px-2 text-left text-[15px] font-medium hover:bg-[var(--surface2)] disabled:opacity-50";
@@ -70,7 +58,11 @@ export function PhotoEditorModalView({
         onClick={onClose}
       />
 
-      <div className="pb-safe relative max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-[var(--border)] bg-[var(--surface)] px-5 pt-4 text-[var(--text)] sm:rounded-2xl">
+      <div
+        className={`pb-safe relative max-h-[92dvh] w-full overflow-y-auto rounded-t-2xl border border-[var(--border)] bg-[var(--surface)] px-5 pt-4 text-[var(--text)] sm:rounded-2xl ${
+          editor.view === "library" ? "max-w-3xl" : "max-w-md"
+        }`}
+      >
         <div className="flex items-center justify-between">
           <h2 className="truncate text-[15px] font-semibold">
             {editor.view === "library"
@@ -165,7 +157,7 @@ export function PhotoEditorModalView({
                       className="h-5 w-5 shrink-0 text-[var(--accent)]"
                       aria-hidden
                     />
-                    Pilih dari galeri medal ({MEDAL_LIBRARY.length})
+                    Pilih dari galeri medal (723+){" "}
                   </button>
                 )}
 
@@ -246,87 +238,14 @@ export function PhotoEditorModalView({
         )}
 
         {editor.view === "library" && onSelectMedal && (
-          <div className="pb-5">
-            <div className="relative mt-3">
-              <Search
-                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dim)]"
-                aria-hidden
-              />
-              <input
-                aria-label="Cari gambar medal"
-                value={libraryQuery}
-                onChange={(e) => setLibraryQuery(e.target.value)}
-                placeholder="Cari medal…"
-                className="min-h-11 w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface2)] py-2 pl-9 pr-10 text-[14px] placeholder:text-[var(--dim)]"
-              />
-              {libraryQuery && (
-                <button
-                  type="button"
-                  onClick={() => setLibraryQuery("")}
-                  aria-label="Hapus pencarian medal"
-                  className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-[var(--dim)]"
-                >
-                  <X className="h-4 w-4" aria-hidden />
-                </button>
-              )}
-            </div>
-
-            {filteredLibrary.length === 0 ? (
-              <p className="py-8 text-center text-[13px] text-[var(--dim)]">
-                Tidak ada medal yang cocok.
-              </p>
-            ) : (
-              <div className="mt-3 grid max-h-[50dvh] grid-cols-3 gap-2.5 overflow-y-auto pr-0.5 sm:grid-cols-4">
-                {filteredLibrary.map((item) => {
-                  const selected = currentMedalKey === item.key;
-                  return (
-                    <button
-                      key={item.key}
-                      type="button"
-                      disabled={editor.busy}
-                      aria-pressed={selected}
-                      onClick={() =>
-                        void editor.runAction(() => onSelectMedal(item.key))
-                      }
-                      className={`relative flex flex-col items-center gap-1.5 rounded-[12px] border p-2 text-center transition-colors ${
-                        selected
-                          ? "border-[var(--accent)] bg-[var(--accent-soft)]"
-                          : "border-[var(--border)] bg-[var(--surface2)]/60 hover:border-[var(--border-hover)]"
-                      }`}
-                    >
-                      <img
-                        src={item.src}
-                        alt={item.label}
-                        className="h-16 w-16 object-contain"
-                      />
-                      <span className="line-clamp-2 text-[11px] font-medium leading-tight text-[var(--text)]">
-                        {item.label}
-                      </span>
-                      {selected && (
-                        <span
-                          aria-hidden
-                          className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--on-accent)]"
-                        >
-                          <Check className="h-3 w-3" aria-hidden />
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
-            <div className="mt-3 flex justify-end">
-              <button
-                type="button"
-                disabled={editor.busy}
-                onClick={() => editor.setView("menu")}
-                className="px-3 text-sm font-medium text-[var(--dim)]"
-              >
-                Kembali
-              </button>
-            </div>
-          </div>
+          <MedalGalleryView
+            currentMedalKey={currentMedalKey}
+            busy={editor.busy}
+            onSelectMedal={(key) =>
+              void editor.runAction(() => onSelectMedal(key))
+            }
+            onBack={() => editor.setView("menu")}
+          />
         )}
 
         {editor.view === "crop" && (
