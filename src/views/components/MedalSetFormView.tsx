@@ -282,11 +282,11 @@ export function MedalSetFormView({
                     >
                       {fx.label}
                     </span>
-                    <div className="flex flex-wrap gap-1">
+                    <div className="flex min-w-0 flex-wrap gap-1">
                       {fx.tags.map((t) => (
                         <span
                           key={t.name}
-                          className="num rounded bg-[var(--surface2)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--dim)]"
+                          className="num max-w-full min-w-0 break-words rounded-md bg-[var(--surface2)] px-1.5 py-0.5 text-[10px] font-semibold leading-snug text-[var(--dim)]"
                         >
                           {t.name} ({t.count}/3)
                         </span>

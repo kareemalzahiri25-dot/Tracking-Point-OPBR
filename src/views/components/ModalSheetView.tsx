@@ -64,7 +64,7 @@ export function ModalSheetView({
           </button>
         </div>
 
-        <div className="overflow-y-auto px-5 py-4">{children}</div>
+        <div className="min-w-0 overflow-y-auto px-5 py-4">{children}</div>
       </div>
     </div>
   );

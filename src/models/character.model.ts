@@ -26,13 +26,7 @@ export interface CharacterFormValues {
   newTags: NewTagInput[];
 }
 
-export type FilterState =
-  | { kind: "all" }
-  | { kind: "ready" }
-  | { kind: "push" }
-  | { kind: "reached" }
-  | { kind: "untagged" }
-  | { kind: "tag"; id: number };
+export type FilterState = { kind: "all" } | { kind: "tag"; id: number };
 
 export type SortOption = "manual" | "ready" | "progress" | "name";
 

@@ -46,6 +46,84 @@ export const MAX_SET_NAME_LENGTH = 80;
 export const MAX_SET_NOTE_LENGTH = 160;
 
 const STORAGE_KEY = "opbr-medal-sets:v1";
+const BACKUP_KEY = "opbr-medal-sets:backup";
+const CORRUPT_BACKUP_KEY = "opbr-medal-sets:corrupt-backup";
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function normalizeSlot(raw: unknown): MedalSlotRef | null {
+  if (!isPlainObject(raw)) return null;
+  if (typeof raw.medalKey !== "string" || !raw.medalKey.trim()) return null;
+  return {
+    catalogId:
+      typeof raw.catalogId === "number" && Number.isFinite(raw.catalogId)
+        ? raw.catalogId
+        : 0,
+    medalKey: raw.medalKey,
+    name: typeof raw.name === "string" ? raw.name : raw.medalKey,
+  };
+}
+
+function normalizeMedalSet(raw: unknown, index: number): MedalSet | null {
+  if (!isPlainObject(raw)) return null;
+  const id =
+    typeof raw.id === "number" && Number.isFinite(raw.id) ? raw.id : index + 1;
+  const rawSlots = Array.isArray(raw.slots) ? raw.slots : [];
+  const slots: [MedalSlotRef | null, MedalSlotRef | null, MedalSlotRef | null] = [
+    normalizeSlot(rawSlots[0]),
+    normalizeSlot(rawSlots[1]),
+    normalizeSlot(rawSlots[2]),
+  ];
+  const now = Date.now();
+  return {
+    id,
+    name:
+      typeof raw.name === "string" && raw.name.trim() !== ""
+        ? raw.name
+        : `Set #${id}`,
+    note: typeof raw.note === "string" ? raw.note : "",
+    slots,
+    tagIds: Array.isArray(raw.tagIds)
+      ? raw.tagIds.filter((tid): tid is number => typeof tid === "number" && Number.isFinite(tid))
+      : [],
+    createdAt:
+      typeof raw.createdAt === "number" && Number.isFinite(raw.createdAt)
+        ? raw.createdAt
+        : now,
+    updatedAt:
+      typeof raw.updatedAt === "number" && Number.isFinite(raw.updatedAt)
+        ? raw.updatedAt
+        : now,
+  };
+}
+
+function parseSetsRaw(raw: string): MedalSetDatabase | null {
+  const parsed: unknown = JSON.parse(raw);
+  if (!isPlainObject(parsed) || !Array.isArray(parsed.sets)) return null;
+  const sets = parsed.sets
+    .map((s, idx) => normalizeMedalSet(s, idx))
+    .filter((s): s is MedalSet => s != null);
+  const maxId = sets.reduce((max, s) => Math.max(max, s.id), 0);
+  return {
+    sets,
+    nextSetId: Math.max(
+      typeof parsed.nextSetId === "number" && Number.isFinite(parsed.nextSetId)
+        ? parsed.nextSetId
+        : 1,
+      maxId + 1,
+    ),
+  };
+}
+
+function safeSaveRaw(key: string, value: string): void {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    // abaikan jika storage penuh/diblokir saat membuat backup
+  }
+}
 
 export function createEmptySlots(): [
   MedalSlotRef | null,
@@ -56,24 +134,48 @@ export function createEmptySlots(): [
 }
 
 export function loadMedalSetsDatabase(): MedalSetDatabase {
+  let raw: string | null = null;
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { sets: [], nextSetId: 1 };
-    const parsed = JSON.parse(raw) as Partial<MedalSetDatabase>;
-    if (!Array.isArray(parsed.sets)) return { sets: [], nextSetId: 1 };
-    const maxId = parsed.sets.reduce((max, s) => Math.max(max, s.id ?? 0), 0);
-    return {
-      sets: parsed.sets,
-      nextSetId: Math.max(parsed.nextSetId ?? 1, maxId + 1),
-    };
+    raw = window.localStorage.getItem(STORAGE_KEY);
   } catch {
     return { sets: [], nextSetId: 1 };
   }
+
+  if (raw) {
+    try {
+      const parsed = parseSetsRaw(raw);
+      if (parsed) {
+        if (parsed.sets.length > 0) {
+          safeSaveRaw(BACKUP_KEY, JSON.stringify(parsed));
+        }
+        return parsed;
+      }
+      safeSaveRaw(CORRUPT_BACKUP_KEY, raw);
+    } catch {
+      safeSaveRaw(CORRUPT_BACKUP_KEY, raw);
+    }
+  }
+
+  try {
+    const backupRaw = window.localStorage.getItem(BACKUP_KEY);
+    if (backupRaw) {
+      const backup = parseSetsRaw(backupRaw);
+      if (backup && backup.sets.length > 0) return backup;
+    }
+  } catch {
+    // abaikan jika backup tidak terbaca
+  }
+
+  return { sets: [], nextSetId: 1 };
 }
 
 export function saveMedalSetsDatabase(db: MedalSetDatabase): void {
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+    const serialized = JSON.stringify(db);
+    window.localStorage.setItem(STORAGE_KEY, serialized);
+    if (db.sets.length > 0) {
+      safeSaveRaw(BACKUP_KEY, serialized);
+    }
   } catch (err) {
     if (err instanceof DOMException && err.name === "QuotaExceededError") {
       throw new Error(

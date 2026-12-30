@@ -102,7 +102,6 @@ export function AppView() {
     charCtrl.setAdding(false);
     charCtrl.setEditingId(null);
     charCtrl.setPhotoEditingId(null);
-    charCtrl.setSorting(false);
     setsCtrl.setCreating(false);
     setsCtrl.setEditingId(null);
     setSetPickerOpen(false);
@@ -159,7 +158,10 @@ export function AppView() {
             }}
           />
 
-          <div className="main-scroll flex-1 space-y-3.5 overflow-y-auto px-3 pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+1.5rem)] sm:space-y-4 sm:px-4 sm:pt-4 lg:px-0 lg:pt-5 lg:pr-2 lg:pb-6">
+          <div
+            ref={charCtrl.registerScrollContainer}
+            className="main-scroll flex-1 space-y-3.5 overflow-y-auto px-3 pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+1.5rem)] sm:space-y-4 sm:px-4 sm:pt-4 lg:px-0 lg:pt-5 lg:pr-2 lg:pb-6"
+          >
             {activePage === "tracking" ? (
               <>
                 <FilterBarView
@@ -167,34 +169,10 @@ export function AppView() {
                   onSearchChange={charCtrl.setSearch}
                   sortBy={charCtrl.sortBy}
                   onSortChange={charCtrl.setSortBy}
-                  sorting={charCtrl.sorting}
-                  onToggleSorting={charCtrl.toggleSorting}
-                  totalCount={charCtrl.summary.total}
-                  readyCount={charCtrl.summary.ready}
-                  pushCount={charCtrl.summary.push}
-                  reachedCount={charCtrl.summary.reached}
-                  untaggedCount={charCtrl.summary.untagged}
                   tags={tagCtrl.tags}
                   activeFilter={charCtrl.filter}
                   onSelectFilter={charCtrl.setFilter}
                 />
-
-                {charCtrl.sorting && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--accent)] bg-[var(--accent-soft)] px-4 py-2.5">
-                    <p className="text-[13px] font-medium text-[var(--accent)]">
-                      Geser pegangan atau ketuk Naik/Turun untuk mengatur urutan.
-                      {charCtrl.filterActive &&
-                        " Hanya kartu yang tampil yang berpindah."}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => charCtrl.setSorting(false)}
-                      className="cursor-pointer rounded-full bg-[var(--accent)] px-4 text-[13px] font-semibold text-[var(--on-accent)]"
-                    >
-                      Selesai
-                    </button>
-                  </div>
-                )}
 
                 <div className="flex items-center justify-between px-0.5">
                   <p
@@ -209,7 +187,9 @@ export function AppView() {
 
                 <section
                   aria-label="Daftar karakter"
-                  className="grid grid-cols-1 gap-3 xl:grid-cols-2 xl:gap-4"
+                  className={`grid grid-cols-1 gap-3 xl:grid-cols-2 xl:gap-4 ${
+                    charCtrl.dragId != null ? "select-none" : ""
+                  }`}
                 >
                   {charCtrl.visibleCharacters.length === 0 ? (
                     <EmptyStateView
@@ -222,7 +202,7 @@ export function AppView() {
                       onAddCharacter={charCtrl.openAdding}
                     />
                   ) : (
-                    charCtrl.visibleCharacters.map((c, index) => (
+                    charCtrl.visibleCharacters.map((c) => (
                       <CharacterCardView
                         key={c.id}
                         character={c}
@@ -230,14 +210,12 @@ export function AppView() {
                         tags={c.tagIds
                           .map((id) => tagCtrl.tagsById.get(id))
                           .filter((t): t is TagWithCount => t != null)}
-                        sorting={charCtrl.sorting}
                         dragging={charCtrl.dragId === c.id}
-                        isFirst={index === 0}
-                        isLast={index === charCtrl.visibleCharacters.length - 1}
                         cardRef={(el) => charCtrl.registerCardRef(c.id, el)}
-                        onDragStart={(e) => charCtrl.onDragStart(e, c.id)}
-                        onDragMove={charCtrl.onDragMove}
-                        onDragEnd={charCtrl.onDragEnd}
+                        onCardPointerDown={(e) =>
+                          charCtrl.onCardPointerDown(e, c.id)
+                        }
+                        consumeDidDrag={charCtrl.consumeDidDrag}
                         onMoveUp={() => charCtrl.moveCard(c.id, -1)}
                         onMoveDown={() => charCtrl.moveCard(c.id, 1)}
                         onPiecesChange={(pieces) => charCtrl.setPieces(c.id, pieces)}
@@ -278,8 +256,9 @@ export function AppView() {
 
       {charCtrl.adding && (
         <PhotoEditorModalView
-          title="Pilih Medal dari Katalog"
+          title="Pilih Medal Normal dari Katalog"
           addedMedalKeys={charCtrl.addedMedalKeys}
+          normalOnly
           onClose={() => charCtrl.setAdding(false)}
           onSelectMedalItem={(item) => charCtrl.addMedalFromCatalog(item)}
         />
@@ -297,7 +276,6 @@ export function AppView() {
             character={charCtrl.editingCharacter}
             catalogItem={charCtrl.getCatalogItem(charCtrl.editingCharacter)}
             catalogTagById={catalogIndex.tagById}
-            tags={tagCtrl.tags}
             onCancel={() => charCtrl.setEditingId(null)}
             onDelete={() =>
               charCtrl.deleteCharacter(charCtrl.editingCharacter!.id)
@@ -329,6 +307,7 @@ export function AppView() {
           name={charCtrl.getDisplayName(charCtrl.photoCharacter)}
           currentMedalKey={charCtrl.photoCharacter.medalKey}
           addedMedalKeys={charCtrl.addedMedalKeys}
+          normalOnly
           onClose={() => charCtrl.setPhotoEditingId(null)}
           onSelectMedalItem={(item) =>
             charCtrl.setCharacterMedal(charCtrl.photoCharacter!.id, item)

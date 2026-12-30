@@ -3,6 +3,7 @@ import { Trash2 } from "lucide-react";
 import {
   getDisplayPhoto,
   getSisaText,
+  MAX_PIECES,
   parseNumber,
   type Character,
   type CharacterFormValues,
@@ -11,10 +12,10 @@ import type {
   MedalCatalogItem,
   MedalTag,
 } from "../../models/medalCatalog.model";
-import type { TagWithCount } from "../../models/tag.model";
 import { NumFieldView } from "./NumFieldView";
 import { PiecesControlView } from "./PiecesControlView";
-import { TagPickerView } from "./TagPickerView";
+
+const INITIAL_OFFICIAL_TAG_LIMIT = 4;
 
 interface CharacterFormViewProps {
   formLabel: string;
@@ -22,7 +23,6 @@ interface CharacterFormViewProps {
   character: Character;
   catalogItem?: MedalCatalogItem;
   catalogTagById: Map<number, MedalTag>;
-  tags: TagWithCount[];
   onCancel: () => void;
   onDelete: () => void;
   onSubmit: (values: CharacterFormValues) => void;
@@ -34,7 +34,6 @@ export function CharacterFormView({
   character,
   catalogItem,
   catalogTagById,
-  tags,
   onCancel,
   onDelete,
   onSubmit,
@@ -46,9 +45,7 @@ export function CharacterFormView({
     character.score == null ? "" : character.score.toLocaleString("id-ID"),
   );
   const [pieces, setPieces] = useState(character.pieces);
-  const [selectedTagIds, setSelectedTagIds] = useState<number[]>(
-    character.tagIds,
-  );
+  const [showAllTags, setShowAllTags] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState("");
 
@@ -59,6 +56,13 @@ export function CharacterFormView({
         .map((tid) => catalogTagById.get(tid))
         .filter((t): t is MedalTag => t != null)
     : [];
+  const hasHiddenTags = officialTags.length > INITIAL_OFFICIAL_TAG_LIMIT;
+  const visibleOfficialTags =
+    showAllTags || !hasHiddenTags
+      ? officialTags
+      : officialTags.slice(0, INITIAL_OFFICIAL_TAG_LIMIT);
+  const hiddenTagCount = officialTags.length - INITIAL_OFFICIAL_TAG_LIMIT;
+  const readyToCraft = pieces >= MAX_PIECES;
 
   const sisaPreview = getSisaText({
     target: parseNumber(target),
@@ -69,7 +73,7 @@ export function CharacterFormView({
     <form
       noValidate
       aria-label={formLabel}
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-5"
       onSubmit={(e) => {
         e.preventDefault();
         setError("");
@@ -78,7 +82,7 @@ export function CharacterFormView({
             target: parseNumber(target),
             score: parseNumber(score),
             pieces,
-            tagIds: selectedTagIds,
+            tagIds: character.tagIds,
             newTags: [],
           });
         } catch (err) {
@@ -89,8 +93,8 @@ export function CharacterFormView({
       }}
     >
       {/* Info resmi medal dari katalog (read-only) */}
-      <div className="space-y-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface2)] p-3.5">
-        <div className="flex items-center gap-3">
+      <div className="min-w-0 space-y-3 overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface2)] p-3.5">
+        <div className="flex min-w-0 items-center gap-3">
           {iconSrc ? (
             <img
               src={iconSrc}
@@ -108,27 +112,37 @@ export function CharacterFormView({
             </span>
           )}
 
-          <p className="min-w-0 flex-1 text-sm font-bold leading-snug text-[var(--text)]">
+          <p className="min-w-0 flex-1 break-words text-sm font-bold leading-snug text-[var(--text)]">
             {displayName}
           </p>
         </div>
 
         {catalogItem?.trait && (
-          <p className="border-t border-[var(--border)] pt-2 text-xs leading-relaxed text-[var(--dim)]">
+          <p className="border-t border-[var(--border)] pt-2.5 break-words text-xs leading-relaxed text-[var(--dim)]">
             {catalogItem.trait}
           </p>
         )}
 
         {officialTags.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
-            {officialTags.map((t) => (
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+            {visibleOfficialTags.map((t) => (
               <span
                 key={t.id}
-                className="rounded-full border border-[var(--border)] bg-[var(--card)] px-2 py-0.5 text-[11px] font-medium text-[var(--dim)]"
+                className="max-w-full min-w-0 break-words rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1 text-[11px] font-medium leading-snug text-[var(--dim)]"
               >
                 {t.name}
               </span>
             ))}
+            {hasHiddenTags && (
+              <button
+                type="button"
+                aria-expanded={showAllTags}
+                onClick={() => setShowAllTags((prev) => !prev)}
+                className="!min-h-7 cursor-pointer rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-[11px] font-semibold leading-snug text-[var(--accent)] hover:border-[var(--accent)]"
+              >
+                {showAllTags ? "Sembunyikan" : `+${hiddenTagCount} lainnya`}
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -141,7 +155,7 @@ export function CharacterFormView({
         </div>
         {sisaPreview && (
           <p
-            className={`num mt-1.5 text-[13px] text-[var(--accent)] ${
+            className={`num mt-2 text-[13px] text-[var(--accent)] ${
               sisaPreview === "Target tercapai" ? "font-semibold" : "font-medium"
             }`}
           >
@@ -150,22 +164,28 @@ export function CharacterFormView({
         )}
       </div>
 
-      <div>
-        <span className="mb-1 block text-[13px] font-medium text-[var(--dim)]">
-          Kepingan (craft perlu 3x)
-        </span>
+      <div className="space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[13px] font-medium text-[var(--dim)]">
+            Kepingan (craft perlu 3x)
+          </span>
+          <span
+            className={`num text-[12px] ${
+              readyToCraft
+                ? "font-semibold text-[var(--craft)]"
+                : "font-semibold text-[var(--dim)]"
+            }`}
+          >
+            {readyToCraft ? "Siap craft" : `${pieces}/${MAX_PIECES}`}
+          </span>
+        </div>
         <PiecesControlView
           value={pieces}
           onChange={setPieces}
           label="Kepingan"
+          hideStatus
         />
       </div>
-
-      <TagPickerView
-        tags={tags}
-        selectedIds={selectedTagIds}
-        onSelectedChange={setSelectedTagIds}
-      />
 
       {error && (
         <p
@@ -182,14 +202,14 @@ export function CharacterFormView({
             <button
               type="button"
               onClick={onDelete}
-              className="cursor-pointer rounded-full bg-[var(--danger)] px-3.5 text-[13px] font-semibold text-white"
+              className="min-h-11 cursor-pointer rounded-full bg-[var(--danger)] px-3.5 text-[13px] font-semibold text-white"
             >
               Ya, hapus
             </button>
             <button
               type="button"
               onClick={() => setConfirmDelete(false)}
-              className="cursor-pointer px-2 text-[13px] font-medium text-[var(--dim)]"
+              className="min-h-11 cursor-pointer px-2 text-[13px] font-medium text-[var(--dim)]"
             >
               Batal
             </button>
@@ -198,7 +218,7 @@ export function CharacterFormView({
           <button
             type="button"
             onClick={() => setConfirmDelete(true)}
-            className="flex cursor-pointer items-center gap-1 px-1 text-[13px] font-medium text-[var(--danger)]"
+            className="flex min-h-11 cursor-pointer items-center gap-1.5 px-1 text-[13px] font-medium text-[var(--danger)]"
           >
             <Trash2 className="h-4 w-4" aria-hidden /> Hapus
           </button>
@@ -208,13 +228,13 @@ export function CharacterFormView({
           <button
             type="button"
             onClick={onCancel}
-            className="cursor-pointer px-3 text-sm font-medium text-[var(--dim)]"
+            className="min-h-11 cursor-pointer px-3 text-sm font-medium text-[var(--dim)]"
           >
             Batal
           </button>
           <button
             type="submit"
-            className="cursor-pointer rounded-full bg-[var(--accent)] px-5 text-sm font-semibold text-[var(--on-accent)] hover:opacity-90"
+            className="min-h-11 cursor-pointer rounded-full bg-[var(--accent)] px-5 text-sm font-semibold text-[var(--on-accent)] hover:opacity-90"
           >
             {submitLabel}
           </button>

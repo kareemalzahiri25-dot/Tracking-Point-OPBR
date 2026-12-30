@@ -24,14 +24,6 @@ export function EmptyStateView({
   if (totalCount === 0) {
     message =
       "Belum ada medal di daftar tracking. Pilih medal dari katalog untuk mulai mencatat.";
-  } else if (filter.kind === "ready") {
-    message = "Belum ada medal yang siap craft (3 keping).";
-  } else if (filter.kind === "push") {
-    message = "Belum ada medal yang sedang di-push.";
-  } else if (filter.kind === "reached") {
-    message = "Belum ada medal yang mencapai target skor.";
-  } else if (filter.kind === "untagged") {
-    message = "Semua medal sudah punya tag.";
   } else if (filter.kind === "tag") {
     message = `Belum ada medal dengan tag ${activeTagName ?? ""}. Pasang lewat Edit medal, atau lihat semua.`;
   }

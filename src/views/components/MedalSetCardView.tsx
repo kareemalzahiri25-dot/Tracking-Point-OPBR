@@ -166,26 +166,26 @@ export function MedalSetCardView({
 
         {/* Tag Aktif (Trio / Pair) */}
         {computed.allActive.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex w-full min-w-0 flex-wrap gap-1.5">
             {computed.allActive.slice(0, 6).map((item) => (
               <span
                 key={item.tag.id}
-                className="num inline-flex items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--surface2)] px-2 py-0.5 text-[11px] font-medium text-[var(--text)]"
+                className="num inline-flex max-w-full min-w-0 items-start gap-1 rounded-lg border border-[var(--border)] bg-[var(--surface2)] px-2 py-1 text-[11px] font-medium leading-snug text-[var(--text)]"
               >
                 <span
-                  className={
+                  className={`shrink-0 ${
                     item.tier === "trio"
                       ? "font-bold text-[var(--craft)]"
                       : "font-bold text-[var(--accent)]"
-                  }
+                  }`}
                 >
                   {item.count}/3
                 </span>
-                <span>{item.tag.name}</span>
+                <span className="min-w-0 break-words">{item.tag.name}</span>
               </span>
             ))}
             {computed.allActive.length > 6 && (
-              <span className="num inline-flex items-center rounded-md bg-[var(--surface2)] px-2 py-0.5 text-[11px] font-semibold text-[var(--dim)]">
+              <span className="num inline-flex items-center rounded-lg bg-[var(--surface2)] px-2 py-1 text-[11px] font-semibold text-[var(--dim)]">
                 +{computed.allActive.length - 6} lagi
               </span>
             )}
@@ -194,18 +194,18 @@ export function MedalSetCardView({
 
         {/* Tag Mandiri */}
         {tags.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex w-full min-w-0 flex-wrap gap-1.5">
             {tags.map((tag) => (
               <span
                 key={tag.id}
-                className="inline-flex items-center gap-1 rounded-full bg-[var(--surface2)] px-2 py-0.5 text-[11px] font-semibold text-[var(--text)]"
+                className="inline-flex max-w-full min-w-0 items-center gap-1 rounded-lg bg-[var(--surface2)] px-2 py-1 text-[11px] font-semibold leading-snug text-[var(--text)]"
               >
                 <span
                   aria-hidden
-                  className="h-1.5 w-1.5 rounded-full"
+                  className="h-1.5 w-1.5 shrink-0 rounded-full"
                   style={{ backgroundColor: getTagColor(tag.color).bg }}
                 />
-                {tag.name}
+                <span className="min-w-0 break-words">{tag.name}</span>
               </span>
             ))}
           </div>

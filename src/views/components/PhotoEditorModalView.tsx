@@ -8,6 +8,7 @@ interface PhotoEditorModalViewProps {
   name?: string;
   currentMedalKey?: string | null;
   addedMedalKeys?: Set<string>;
+  normalOnly?: boolean;
   onClose: () => void;
   onSelectMedalItem: (item: MedalCatalogItem) => Promise<void> | void;
 }
@@ -17,6 +18,7 @@ export function PhotoEditorModalView({
   name,
   currentMedalKey,
   addedMedalKeys,
+  normalOnly = false,
   onClose,
   onSelectMedalItem,
 }: PhotoEditorModalViewProps) {
@@ -85,6 +87,7 @@ export function PhotoEditorModalView({
         <MedalGalleryView
           currentMedalKey={currentMedalKey}
           addedMedalKeys={addedMedalKeys}
+          normalOnly={normalOnly}
           busy={busy}
           onSelectMedalItem={(item) => void runAction(() => onSelectMedalItem(item))}
           onClose={onClose}

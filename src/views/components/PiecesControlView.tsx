@@ -5,6 +5,7 @@ interface PiecesControlViewProps {
   onChange: (pieces: number) => void;
   label: string;
   compact?: boolean;
+  hideStatus?: boolean;
 }
 
 export function PiecesControlView({
@@ -12,16 +13,67 @@ export function PiecesControlView({
   onChange,
   label,
   compact = false,
+  hideStatus = false,
 }: PiecesControlViewProps) {
   const readyToCraft = value >= MAX_PIECES;
 
+  if (!compact) {
+    return (
+      <div
+        className="w-full"
+        role="group"
+        aria-label={`${label}: ${value} dari ${MAX_PIECES}${readyToCraft ? ", siap craft" : ""}`}
+      >
+        <div className="grid grid-cols-3 gap-2">
+          {[1, 2, 3].map((step) => {
+            const filled = value >= step;
+            return (
+              <button
+                key={step}
+                type="button"
+                aria-pressed={filled}
+                aria-label={`${label} jadi ${step} dari ${MAX_PIECES}`}
+                onClick={() => onChange(value === step ? step - 1 : step)}
+                className="flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface2)] px-3 transition-colors hover:border-[var(--border-hover)]"
+              >
+                <span
+                  aria-hidden
+                  className="h-2.5 w-full rounded-full transition-colors duration-150"
+                  style={{
+                    backgroundColor: filled
+                      ? readyToCraft
+                        ? "var(--craft-fill)"
+                        : "var(--accent)"
+                      : "var(--card)",
+                    boxShadow: filled
+                      ? undefined
+                      : "inset 0 0 0 1.5px var(--track)",
+                  }}
+                />
+              </button>
+            );
+          })}
+        </div>
+
+        {!hideStatus && (
+          <span
+            aria-hidden
+            className={`num mt-1.5 block text-right text-[12px] leading-tight ${
+              readyToCraft
+                ? "font-semibold text-[var(--craft)]"
+                : "font-medium text-[var(--dim)]"
+            }`}
+          >
+            {readyToCraft ? "Siap craft" : `${value}/${MAX_PIECES}`}
+          </span>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div
-      className={
-        compact
-          ? "flex items-center gap-2"
-          : "flex w-[148px] flex-col"
-      }
+      className="flex items-center gap-2"
       role="group"
       aria-label={`${label}: ${value} dari ${MAX_PIECES}${readyToCraft ? ", siap craft" : ""}`}
     >
@@ -58,15 +110,13 @@ export function PiecesControlView({
 
       <span
         aria-hidden
-        className={`num whitespace-nowrap text-[12px] leading-tight ${
-          compact ? "min-w-[26px] text-right" : "-mt-1 text-center"
-        } ${
+        className={`num min-w-[26px] whitespace-nowrap text-right text-[12px] leading-tight ${
           readyToCraft
             ? "font-semibold text-[var(--craft)]"
             : "font-medium text-[var(--dim)]"
         }`}
       >
-        {compact ? `${value}/${MAX_PIECES}` : readyToCraft ? "Siap craft" : `${value}/${MAX_PIECES}`}
+        {`${value}/${MAX_PIECES}`}
       </span>
     </div>
   );

@@ -26,6 +26,7 @@ const PAGE_SIZE = 60;
 interface MedalGalleryViewProps {
   currentMedalKey?: string | null;
   addedMedalKeys?: Set<string>;
+  normalOnly?: boolean;
   busy: boolean;
   onSelectMedal?: (medalKey: string) => void;
   onSelectMedalItem?: (item: MedalCatalogItem) => void;
@@ -37,6 +38,7 @@ interface MedalGalleryViewProps {
 export function MedalGalleryView({
   currentMedalKey,
   addedMedalKeys,
+  normalOnly = false,
   busy,
   onSelectMedal,
   onSelectMedalItem,
@@ -111,18 +113,20 @@ export function MedalGalleryView({
     });
   }, [catalog, activeCategory, tagSearch]);
 
+  const effectiveKind: MedalKindFilter = normalOnly ? "normal" : kind;
+
   const filteredCatalog = useMemo(() => {
     if (!catalog) return [];
     return filterCatalogMedals(catalog.medals, catalog.affect_types, {
       query,
-      kind,
+      kind: effectiveKind,
       affectTypeId,
       tagIds: selectedTagIds,
     });
-  }, [catalog, query, kind, affectTypeId, selectedTagIds]);
+  }, [catalog, query, effectiveKind, affectTypeId, selectedTagIds]);
 
   const activeFilterCount =
-    (kind !== "all" ? 1 : 0) +
+    (!normalOnly && kind !== "all" ? 1 : 0) +
     (affectTypeId != null ? 1 : 0) +
     selectedTagIds.length;
 
@@ -162,8 +166,10 @@ export function MedalGalleryView({
   const totalPages = Math.max(1, Math.ceil(filteredCatalog.length / PAGE_SIZE));
   const safePage = Math.min(currentPage, totalPages);
   const startIndex = (safePage - 1) * PAGE_SIZE;
-  const endIndex = Math.min(startIndex + PAGE_SIZE, filteredCatalog.length);
-  const displayedCatalog = filteredCatalog.slice(startIndex, endIndex);
+  const displayedCatalog = filteredCatalog.slice(
+    startIndex,
+    startIndex + PAGE_SIZE,
+  );
 
   const goToPage = (page: number) => {
     const next = Math.max(1, Math.min(totalPages, page));
@@ -213,47 +219,49 @@ export function MedalGalleryView({
         )}
       </div>
 
-      {/* Kind filter pills */}
-      <div
-        role="tablist"
-        aria-label="Jenis medal"
-        className="no-scrollbar mt-2.5 flex items-center gap-1.5 overflow-x-auto pb-0.5"
-      >
-        {(
-          [
-            { id: "all", label: "Semua", count: kindCounts.all },
-            { id: "normal", label: "Normal", count: kindCounts.normal },
-            { id: "event", label: "Event", count: kindCounts.event },
-          ] as { id: MedalKindFilter; label: string; count: number }[]
-        ).map((tab) => {
-          const active = kind === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setKind(tab.id)}
-              className={`inline-flex h-9 min-h-[2.25rem] shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium transition-colors ${
-                active
-                  ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--on-accent)]"
-                  : "border-[var(--border)] bg-[var(--surface2)] text-[var(--text)] hover:border-[var(--border-hover)]"
-              }`}
-            >
-              <span>{tab.label}</span>
-              {tab.count > 0 && (
-                <span
-                  className={`num text-[11px] ${
-                    active ? "opacity-85" : "text-[var(--dim)]"
-                  }`}
-                >
-                  {tab.count}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
+      {/* Kind filter pills (disembunyikan saat mode khusus medal normal) */}
+      {!normalOnly && (
+        <div
+          role="tablist"
+          aria-label="Jenis medal"
+          className="no-scrollbar mt-2.5 flex items-center gap-1.5 overflow-x-auto pb-0.5"
+        >
+          {(
+            [
+              { id: "all", label: "Semua", count: kindCounts.all },
+              { id: "normal", label: "Normal", count: kindCounts.normal },
+              { id: "event", label: "Event", count: kindCounts.event },
+            ] as { id: MedalKindFilter; label: string; count: number }[]
+          ).map((tab) => {
+            const active = kind === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setKind(tab.id)}
+                className={`inline-flex h-9 min-h-[2.25rem] shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium transition-colors ${
+                  active
+                    ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--on-accent)]"
+                    : "border-[var(--border)] bg-[var(--surface2)] text-[var(--text)] hover:border-[var(--border-hover)]"
+                }`}
+              >
+                <span>{tab.label}</span>
+                {tab.count > 0 && (
+                  <span
+                    className={`num text-[11px] ${
+                      active ? "opacity-85" : "text-[var(--dim)]"
+                    }`}
+                  >
+                    {tab.count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* Trait & Tag Filter Controls */}
       <div className="mt-2.5 flex flex-wrap items-center gap-2">
@@ -315,7 +323,7 @@ export function MedalGalleryView({
 
       {/* Selected tag pills */}
       {selectedTagIds.length > 0 && (
-        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+        <div className="mt-2 flex min-w-0 flex-wrap items-center gap-1.5">
           {selectedTagIds.map((tid) => {
             const tag = tagsById.get(tid);
             if (!tag) return null;
@@ -325,10 +333,10 @@ export function MedalGalleryView({
                 type="button"
                 onClick={() => toggleTag(tid)}
                 aria-label={`Hapus filter tag ${tag.name}`}
-                className="inline-flex min-h-7 items-center gap-1 rounded-full bg-[var(--accent)] px-2.5 py-0.5 text-[12px] font-medium text-[var(--on-accent)]"
+                className="inline-flex !min-h-7 max-w-full min-w-0 items-center gap-1 rounded-lg bg-[var(--accent)] px-2.5 py-1 text-left text-[12px] font-medium leading-snug text-[var(--on-accent)]"
               >
-                <span>{tag.name}</span>
-                <X className="h-3 w-3" aria-hidden />
+                <span className="min-w-0 break-words">{tag.name}</span>
+                <X className="h-3 w-3 shrink-0" aria-hidden />
               </button>
             );
           })}
@@ -387,7 +395,7 @@ export function MedalGalleryView({
                     type="button"
                     aria-pressed={active}
                     onClick={() => toggleTag(tag.id)}
-                    className={`min-h-7 rounded-full border px-2.5 py-1 text-[12px] font-medium transition-colors ${
+                    className={`!min-h-7 max-w-full min-w-0 break-words rounded-lg border px-2.5 py-1 text-left text-[12px] font-medium leading-snug transition-colors ${
                       active
                         ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--on-accent)]"
                         : "border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:border-[var(--border-hover)]"
@@ -402,25 +410,12 @@ export function MedalGalleryView({
         </div>
       )}
 
-      {/* Results count */}
-      <div className="mt-3 flex items-center justify-between gap-2">
-        <p className="num text-[12px] font-medium text-[var(--dim)]" aria-live="polite">
-          {loading
-            ? "Memuat katalog medal…"
-            : error
-              ? "Gagal memuat katalog"
-              : filteredCatalog.length === 0
-                ? "Menampilkan 0 medal"
-                : `Menampilkan ${startIndex + 1}–${endIndex} dari ${filteredCatalog.length} medal (Hal. ${safePage}/${totalPages})`}
-        </p>
-      </div>
-
       {/* Main Content States */}
       {loading ? (
         <div
           aria-busy="true"
           aria-label="Memuat gambar medal"
-          className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6"
+          className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6"
         >
           {Array.from({ length: 12 }).map((_, i) => (
             <div
@@ -467,7 +462,7 @@ export function MedalGalleryView({
       ) : (
         <div
           ref={gridScrollRef}
-          className="main-scroll mt-2 max-h-[54dvh] overflow-y-auto pr-1"
+          className="main-scroll mt-3 max-h-[54dvh] overflow-y-auto pr-1"
         >
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6">
             {displayedCatalog.map((item) => {

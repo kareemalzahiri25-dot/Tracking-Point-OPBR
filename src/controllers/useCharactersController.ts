@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -7,8 +8,6 @@ import {
 import {
   applySortOrderSlots,
   getCharacterSummary,
-  isInProgress,
-  isTargetReached,
   MAX_PIECES,
   sortCharacters,
   type Character,
@@ -38,7 +37,6 @@ export function useCharactersController(
   const [sortBy, setSortByState] = useState<SortOption>("manual");
   const [adding, setAdding] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
-  const [sorting, setSorting] = useState(false);
   const [managingTags, setManagingTags] = useState(false);
   const [photoEditingId, setPhotoEditingId] = useState<number | null>(null);
 
@@ -49,6 +47,21 @@ export function useCharactersController(
     original: number[];
     order: number[];
   } | null>(null);
+  const holdTimerRef = useRef<number | null>(null);
+  const scrollRafRef = useRef<number | null>(null);
+  const didDragRef = useRef(false);
+  const didDragResetTimerRef = useRef<number | null>(null);
+  const pointerStateRef = useRef<{
+    id: number;
+    pointerId: number;
+    pointerType: string;
+    startX: number;
+    startY: number;
+    lastX: number;
+    lastY: number;
+  } | null>(null);
+  const cleanupListenersRef = useRef<(() => void) | null>(null);
+  const scrollContainerRef = useRef<HTMLElement | null>(null);
   const cardRefs = useRef(new Map<number, HTMLElement>());
 
   const persist = (next: AppDatabase) => {
@@ -95,18 +108,6 @@ export function useCharactersController(
   const visibleCharacters = useMemo(() => {
     const query = search.trim().toLowerCase();
     const filtered = db.characters.filter((c) => {
-      if (effectiveFilter.kind === "ready" && c.pieces < MAX_PIECES) {
-        return false;
-      }
-      if (effectiveFilter.kind === "push" && !isInProgress(c)) {
-        return false;
-      }
-      if (effectiveFilter.kind === "reached" && !isTargetReached(c)) {
-        return false;
-      }
-      if (effectiveFilter.kind === "untagged" && c.tagIds.length > 0) {
-        return false;
-      }
       if (
         effectiveFilter.kind === "tag" &&
         !c.tagIds.includes(effectiveFilter.id)
@@ -143,14 +144,35 @@ export function useCharactersController(
     return ordered.length === sorted.length ? ordered : sorted;
   }, [db.characters, search, effectiveFilter, sortBy, dragOrder, catalogIndex]);
 
+  const latestRef = useRef({
+    db,
+    visibleCharacters,
+    sortBy,
+    showNotice,
+  });
+
+  useEffect(() => {
+    latestRef.current = {
+      db,
+      visibleCharacters,
+      sortBy,
+      showNotice,
+    };
+  }, [db, visibleCharacters, sortBy, showNotice]);
+
   const setSortBy = (next: SortOption) => {
     setSortByState(next);
-    if (next !== "manual") {
-      setSorting(false);
-    }
   };
 
   const addMedalFromCatalog = (item: MedalCatalogItem) => {
+    if (item.event) {
+      setAdding(false);
+      showNotice(
+        "Medal event tidak bisa ditambahkan ke Tracking Medal Warna.",
+        "error",
+      );
+      return;
+    }
     const duplicate = db.characters.find(
       (c) => c.medalKey === item.icon || c.catalogId === item.id,
     );
@@ -257,6 +279,13 @@ export function useCharactersController(
   };
 
   const setCharacterMedal = (id: number, item: MedalCatalogItem) => {
+    if (item.event) {
+      showNotice(
+        "Medal event tidak bisa dipakai di Tracking Medal Warna.",
+        "error",
+      );
+      return;
+    }
     const duplicate = db.characters.find(
       (c) => c.id !== id && (c.medalKey === item.icon || c.catalogId === item.id),
     );
@@ -282,23 +311,72 @@ export function useCharactersController(
     showNotice(`Medal diganti ke ${item.name}.`);
   };
 
+  const clearHoldTimer = () => {
+    if (holdTimerRef.current != null) {
+      window.clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+  };
+
+  const stopAutoScroll = () => {
+    if (scrollRafRef.current != null) {
+      window.cancelAnimationFrame(scrollRafRef.current);
+      scrollRafRef.current = null;
+    }
+  };
+
+  const detachDragListeners = () => {
+    if (cleanupListenersRef.current) {
+      cleanupListenersRef.current();
+      cleanupListenersRef.current = null;
+    }
+  };
+
+  const markDidDrag = () => {
+    didDragRef.current = true;
+    if (didDragResetTimerRef.current != null) {
+      window.clearTimeout(didDragResetTimerRef.current);
+    }
+    didDragResetTimerRef.current = window.setTimeout(() => {
+      didDragRef.current = false;
+      didDragResetTimerRef.current = null;
+    }, 350);
+  };
+
+  const consumeDidDrag = () => {
+    const hadDrag = didDragRef.current;
+    didDragRef.current = false;
+    if (didDragResetTimerRef.current != null) {
+      window.clearTimeout(didDragResetTimerRef.current);
+      didDragResetTimerRef.current = null;
+    }
+    return hadDrag;
+  };
+
   const commitReorder = (orderedIds: number[]) => {
+    const { db: currentDb, showNotice: notify } = latestRef.current;
     setDragId(null);
     setDragOrder(null);
     dragRef.current = null;
     try {
       persist({
-        ...db,
-        characters: applySortOrderSlots(db.characters, orderedIds),
+        ...currentDb,
+        characters: applySortOrderSlots(currentDb.characters, orderedIds),
       });
-      showNotice("Urutan tersimpan.");
+      notify("Urutan tersimpan.");
     } catch {
-      showNotice("Gagal menyimpan urutan. Coba lagi.", "error");
+      notify("Gagal menyimpan urutan. Coba lagi.", "error");
     }
   };
 
   const moveCard = (id: number, dir: -1 | 1) => {
-    const ids = visibleCharacters.map((c) => c.id);
+    if (latestRef.current.sortBy !== "manual") {
+      latestRef.current.showNotice(
+        "Ubah urutan ke Manual untuk menggeser kartu.",
+      );
+      return;
+    }
+    const ids = latestRef.current.visibleCharacters.map((c) => c.id);
     const idx = ids.indexOf(id);
     const swap = idx + dir;
     if (idx < 0 || swap < 0 || swap >= ids.length) return;
@@ -309,23 +387,11 @@ export function useCharactersController(
     commitReorder(next);
   };
 
-  const onDragStart = (e: ReactPointerEvent<HTMLElement>, id: number) => {
-    if (e.pointerType === "mouse" && e.button !== 0) return;
-    e.preventDefault();
-    e.currentTarget.setPointerCapture(e.pointerId);
-    const order = visibleCharacters.map((c) => c.id);
-    dragRef.current = { id, original: order, order };
-    setDragId(id);
-    setDragOrder(order);
-  };
-
-  const onDragMove = (e: ReactPointerEvent<HTMLElement>) => {
+  const updateDragPosition = (clientX: number, clientY: number) => {
     const drag = dragRef.current;
     if (!drag) return;
-    if (e.clientY < 90) window.scrollBy(0, -14);
-    else if (e.clientY > window.innerHeight - 90) window.scrollBy(0, 14);
 
-    const others = drag.order.filter((id) => id !== drag.id);
+    const others = drag.order.filter((itemId) => itemId !== drag.id);
     const twoCol = window.innerWidth >= 1280;
     let insertAt = others.length;
 
@@ -334,10 +400,9 @@ export function useCharactersController(
       if (!el) continue;
       const rect = el.getBoundingClientRect();
       const before = twoCol
-        ? e.clientY < rect.top + 4 ||
-          (e.clientY <= rect.bottom - 4 &&
-            e.clientX < rect.left + rect.width / 2)
-        : e.clientY < rect.top + rect.height / 2;
+        ? clientY < rect.top + 4 ||
+          (clientY <= rect.bottom - 4 && clientX < rect.left + rect.width / 2)
+        : clientY < rect.top + rect.height / 2;
       if (before) {
         insertAt = i;
         break;
@@ -349,17 +414,56 @@ export function useCharactersController(
       drag.id,
       ...others.slice(insertAt),
     ];
-    if (next.some((id, i) => id !== drag.order[i])) {
+    if (next.some((itemId, i) => itemId !== drag.order[i])) {
       drag.order = next;
       setDragOrder(next);
     }
   };
 
-  const onDragEnd = () => {
+  const startAutoScrollLoop = () => {
+    stopAutoScroll();
+    const tick = () => {
+      const drag = dragRef.current;
+      const ps = pointerStateRef.current;
+      if (!drag || !ps) {
+        scrollRafRef.current = null;
+        return;
+      }
+
+      const container = scrollContainerRef.current;
+      if (container) {
+        const rect = container.getBoundingClientRect();
+        const edge = 72;
+        let delta = 0;
+        if (ps.lastY < rect.top + edge) {
+          const ratio = Math.min(1, (rect.top + edge - ps.lastY) / edge);
+          delta = -Math.ceil(4 + ratio * 10);
+        } else if (ps.lastY > rect.bottom - edge) {
+          const ratio = Math.min(1, (ps.lastY - (rect.bottom - edge)) / edge);
+          delta = Math.ceil(4 + ratio * 10);
+        }
+        if (delta !== 0) {
+          container.scrollTop += delta;
+          updateDragPosition(ps.lastX, ps.lastY);
+        }
+      }
+
+      scrollRafRef.current = window.requestAnimationFrame(tick);
+    };
+    scrollRafRef.current = window.requestAnimationFrame(tick);
+  };
+
+  const finishInteraction = (commit: boolean) => {
+    clearHoldTimer();
+    stopAutoScroll();
+    detachDragListeners();
+    pointerStateRef.current = null;
+
     const drag = dragRef.current;
     if (!drag) return;
-    const changed = drag.order.some((id, i) => id !== drag.original[i]);
-    if (changed) {
+
+    const changed = drag.order.some((itemId, i) => itemId !== drag.original[i]);
+    if (commit && changed) {
       commitReorder(drag.order);
     } else {
       dragRef.current = null;
@@ -368,31 +472,171 @@ export function useCharactersController(
     }
   };
 
-  const toggleSorting = () => {
-    setSorting((prev) => {
-      const next = !prev;
-      if (next) {
-        setSortByState("manual");
-        setAdding(false);
-        setEditingId(null);
-        setManagingTags(false);
-      }
-      return next;
-    });
+  const activateDrag = () => {
+    clearHoldTimer();
+    const ps = pointerStateRef.current;
+    if (!ps || dragRef.current) return;
+
+    const { sortBy: currentSort, visibleCharacters: list, showNotice: notify } =
+      latestRef.current;
+
+    if (currentSort !== "manual") {
+      markDidDrag();
+      notify("Ubah urutan ke Manual untuk menggeser kartu.");
+      finishInteraction(false);
+      return;
+    }
+
+    if (list.length < 2) {
+      finishInteraction(false);
+      return;
+    }
+
+    const order = list.map((c) => c.id);
+    dragRef.current = { id: ps.id, original: order, order };
+    markDidDrag();
+    setDragId(ps.id);
+    setDragOrder(order);
+
+    try {
+      navigator.vibrate?.(15);
+    } catch {
+      // abaikan jika perangkat tidak mendukung getar
+    }
+    try {
+      window.getSelection()?.removeAllRanges();
+    } catch {
+      // abaikan
+    }
+
+    startAutoScrollLoop();
   };
 
+  const onCardPointerDown = (
+    e: ReactPointerEvent<HTMLElement>,
+    id: number,
+  ) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    if ((e.target as HTMLElement | null)?.closest("[data-no-drag]")) return;
+
+    finishInteraction(false);
+    didDragRef.current = false;
+
+    const state = {
+      id,
+      pointerId: e.pointerId,
+      pointerType: e.pointerType,
+      startX: e.clientX,
+      startY: e.clientY,
+      lastX: e.clientX,
+      lastY: e.clientY,
+    };
+    pointerStateRef.current = state;
+
+    const holdDelay = e.pointerType === "mouse" ? 180 : 300;
+    holdTimerRef.current = window.setTimeout(() => {
+      activateDrag();
+    }, holdDelay);
+
+    const onWindowPointerMove = (ev: PointerEvent) => {
+      const ps = pointerStateRef.current;
+      if (!ps || ev.pointerId !== ps.pointerId) return;
+      ps.lastX = ev.clientX;
+      ps.lastY = ev.clientY;
+
+      if (!dragRef.current) {
+        const dist = Math.hypot(
+          ev.clientX - ps.startX,
+          ev.clientY - ps.startY,
+        );
+        if (ps.pointerType === "mouse") {
+          if (dist > 6) activateDrag();
+        } else if (dist > 8) {
+          // Pengguna sedang scroll vertikal di HP
+          finishInteraction(false);
+        }
+        return;
+      }
+
+      updateDragPosition(ev.clientX, ev.clientY);
+    };
+
+    const onWindowTouchMove = (ev: TouchEvent) => {
+      if (!dragRef.current) return;
+      ev.preventDefault();
+      const touch = ev.touches[0];
+      if (!touch) return;
+      const ps = pointerStateRef.current;
+      if (ps) {
+        ps.lastX = touch.clientX;
+        ps.lastY = touch.clientY;
+      }
+      updateDragPosition(touch.clientX, touch.clientY);
+    };
+
+    const onWindowPointerUp = (ev: PointerEvent) => {
+      const ps = pointerStateRef.current;
+      if (!ps || ev.pointerId !== ps.pointerId) return;
+      const wasDragging = dragRef.current != null;
+      if (wasDragging) markDidDrag();
+      finishInteraction(true);
+    };
+
+    const onWindowPointerCancel = (ev: PointerEvent) => {
+      const ps = pointerStateRef.current;
+      if (!ps || ev.pointerId !== ps.pointerId) return;
+      finishInteraction(false);
+    };
+
+    const onWindowKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key === "Escape" && dragRef.current) {
+        ev.preventDefault();
+        finishInteraction(false);
+      }
+    };
+
+    window.addEventListener("pointermove", onWindowPointerMove);
+    window.addEventListener("pointerup", onWindowPointerUp);
+    window.addEventListener("pointercancel", onWindowPointerCancel);
+    window.addEventListener("touchmove", onWindowTouchMove, { passive: false });
+    window.addEventListener("keydown", onWindowKeyDown);
+
+    cleanupListenersRef.current = () => {
+      window.removeEventListener("pointermove", onWindowPointerMove);
+      window.removeEventListener("pointerup", onWindowPointerUp);
+      window.removeEventListener("pointercancel", onWindowPointerCancel);
+      window.removeEventListener("touchmove", onWindowTouchMove);
+      window.removeEventListener("keydown", onWindowKeyDown);
+    };
+  };
+
+  useEffect(() => {
+    return () => {
+      clearHoldTimer();
+      stopAutoScroll();
+      detachDragListeners();
+      if (didDragResetTimerRef.current != null) {
+        window.clearTimeout(didDragResetTimerRef.current);
+      }
+    };
+  }, []);
+
   const openAdding = () => {
-    setSorting(false);
+    finishInteraction(false);
     setEditingId(null);
     setManagingTags(false);
     setAdding(true);
   };
 
   const openManagingTags = () => {
-    setSorting(false);
+    finishInteraction(false);
     setEditingId(null);
     setAdding(false);
     setManagingTags(true);
+  };
+
+  const registerScrollContainer = (el: HTMLElement | null) => {
+    scrollContainerRef.current = el;
   };
 
   const registerCardRef = (id: number, el: HTMLElement | null) => {
@@ -428,9 +672,6 @@ export function useCharactersController(
     editingId,
     setEditingId,
     editingCharacter,
-    sorting,
-    setSorting,
-    toggleSorting,
     managingTags,
     setManagingTags,
     openManagingTags,
@@ -438,10 +679,10 @@ export function useCharactersController(
     setPhotoEditingId,
     photoCharacter,
     dragId,
+    registerScrollContainer,
     registerCardRef,
-    onDragStart,
-    onDragMove,
-    onDragEnd,
+    onCardPointerDown,
+    consumeDidDrag,
     moveCard,
     addMedalFromCatalog,
     updateCharacter,
