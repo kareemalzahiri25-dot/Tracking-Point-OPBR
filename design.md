@@ -8,7 +8,10 @@ Dokumen ini menjadi acuan tunggal saat meredesain halaman yang ada maupun saat m
 
 ## 1. Prinsip Desain & Arsitektur Halaman
 
-- **1 menu sidebar = 1 fitur/halaman utuh.** Saat ini hanya ada **1 menu aktif** di navbar: **`Tracking Medal Warna`** (beranda saat aplikasi dibuka). Menu baru ditambahkan di sidebar hanya ketika fitur tersebut benar-benar dibuat.
+- **1 menu sidebar = 1 fitur/halaman utuh.** Saat ini ada **2 menu aktif** di navbar:
+  1. **`Tracking Medal Warna`** *(beranda default saat aplikasi dibuka)*
+  2. **`Set Medal`** *(kombinasi 3 medal beserta efek tag Pair 2/3 & Trio 3/3 otomatis)*
+  Menu baru ditambahkan di sidebar hanya ketika fitur tersebut benar-benar dibuat.
 - **Ringkas & langsung ke aksi.** Tanpa kartu KPI/Overview tambahan atau subjudul panjang di header — pengguna masuk langsung ke pencarian, filter, dan daftar tracking medal.
 - **Konsisten untuk pengembangan lanjutan.** Semua halaman masa depan wajib memakai kerangka shell yang sama (canvas → floating shell → sidebar navy → topbar → area konten scrollable).
 - **Tanpa dekorasi berlebihan.** Tanpa gradasi neon, tanpa blob/glow dekoratif, dan tanpa emoji sebagai ikon struktural. Seluruh ikon memakai `lucide-react`.

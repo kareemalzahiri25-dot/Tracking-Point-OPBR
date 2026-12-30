@@ -80,10 +80,79 @@ export interface MedalFilterState {
   tagIds: number[];
 }
 
+export interface TagEffectEntry {
+  pair: string;
+  trio: string;
+}
+
+export type TagEffectMap = Record<string, TagEffectEntry>;
+
 export interface MedalCatalogIndex {
   byIcon: Map<string, MedalCatalogItem>;
   byId: Map<number, MedalCatalogItem>;
   tagById: Map<number, MedalTag>;
+}
+
+let cachedTagEffects: TagEffectMap | null = null;
+let inflightTagEffects: Promise<TagEffectMap> | null = null;
+
+export function getCachedTagEffects(): TagEffectMap | null {
+  return cachedTagEffects;
+}
+
+export async function loadTagEffects(): Promise<TagEffectMap> {
+  if (cachedTagEffects) return cachedTagEffects;
+  if (!inflightTagEffects) {
+    inflightTagEffects = fetch("/medal-assets/tag-effects.json")
+      .then((res) => {
+        if (!res.ok) {
+          throw new Error(`Gagal memuat efek tag (HTTP ${res.status})`);
+        }
+        return res.json() as Promise<TagEffectMap>;
+      })
+      .then((data) => {
+        cachedTagEffects = data;
+        return data;
+      })
+      .finally(() => {
+        inflightTagEffects = null;
+      });
+  }
+  return inflightTagEffects;
+}
+
+/** Label ringkas yang akurat untuk ditampilkan di kartu set. */
+export function getShortTagEffect(detail: string | undefined): string | null {
+  if (!detail) return null;
+  const pct = detail.match(/(\d+%)/)?.[1];
+  if (/cooldown reduction speed of Skill 1/i.test(detail) && pct) {
+    return `Skill 1 CD +${pct}`;
+  }
+  if (/cooldown reduction speed of Skill 2/i.test(detail) && pct) {
+    return `Skill 2 CD +${pct}`;
+  }
+  if (/cooldown reduction speed of dodge/i.test(detail) && pct) {
+    return `Dodge CD +${pct}`;
+  }
+  if (/capture speed/i.test(detail) && pct) {
+    return `Capture +${pct}`;
+  }
+  if (/SPD:\s*Boosted/i.test(detail) && pct) {
+    return `SPD +${pct} (20s)`;
+  }
+  if (/less Treasure secured.*Reduce damage/i.test(detail) && pct) {
+    return `DMG Red. ${pct} (kalah flag)`;
+  }
+  if (/less Treasure secured.*Increase damage/i.test(detail) && pct) {
+    return `DMG +${pct} (kalah flag)`;
+  }
+  if (/allies are near.*Increase damage/i.test(detail) && pct) {
+    return `DMG +${pct} (dekat tim)`;
+  }
+  if (/allies are not near.*Reduce damage/i.test(detail) && pct) {
+    return `DMG Red. ${pct} (tanpa tim)`;
+  }
+  return detail;
 }
 
 export function getMedalIconSrc(iconKey: string | null | undefined): string | null {

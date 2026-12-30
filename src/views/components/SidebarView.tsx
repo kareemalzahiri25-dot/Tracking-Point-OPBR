@@ -1,8 +1,8 @@
 import { useEffect, type CSSProperties, type ComponentType } from "react";
-import { Award, Moon, PanelLeftClose, PanelLeftOpen, Sun, X } from "lucide-react";
+import { Award, Layers, Moon, PanelLeftClose, PanelLeftOpen, Sun, X } from "lucide-react";
 import type { ThemeMode } from "../../models/theme.model";
 
-export type AppPage = "tracking";
+export type AppPage = "tracking" | "sets";
 
 interface NavItem {
   id: AppPage;
@@ -18,12 +18,19 @@ const NAV_ITEMS: NavItem[] = [
     title: "Tracking Medal Warna",
     icon: Award,
   },
+  {
+    id: "sets",
+    label: "Set Medal",
+    title: "Set Medal",
+    icon: Layers,
+  },
 ];
 
 interface SidebarViewProps {
   activePage: AppPage;
   onSelectPage: (page: AppPage) => void;
   totalCount: number;
+  setCount: number;
   collapsed: boolean;
   onToggleCollapse: () => void;
   mobileOpen: boolean;
@@ -36,6 +43,7 @@ export function SidebarView({
   activePage,
   onSelectPage,
   totalCount,
+  setCount,
   collapsed,
   onToggleCollapse,
   mobileOpen,
@@ -100,7 +108,7 @@ export function SidebarView({
                   Tracking OPBR
                 </div>
                 <div className="num mt-0.5 truncate font-mono text-[11px] text-[var(--sidebar-muted)]">
-                  {totalCount} medal · lokal
+                  {totalCount} medal · {setCount} set
                 </div>
               </div>
             )}

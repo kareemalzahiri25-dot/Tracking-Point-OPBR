@@ -2,18 +2,22 @@ import { Menu, Plus, Tags } from "lucide-react";
 
 interface TopbarViewProps {
   title: string;
+  compactTitle: string;
+  primaryLabel: string;
   managingTags: boolean;
   onOpenMenu: () => void;
   onOpenTags: () => void;
-  onOpenAdd: () => void;
+  onOpenPrimary: () => void;
 }
 
 export function TopbarView({
   title,
+  compactTitle,
+  primaryLabel,
   managingTags,
   onOpenMenu,
   onOpenTags,
-  onOpenAdd,
+  onOpenPrimary,
 }: TopbarViewProps) {
   return (
     <header className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface)] px-3.5 pt-[calc(env(safe-area-inset-top,0px)+0.75rem)] pb-3 sm:gap-3 sm:px-4 lg:px-0 lg:pt-0 lg:pb-4">
@@ -28,7 +32,7 @@ export function TopbarView({
         </button>
 
         <h1 className="min-w-0 truncate text-[17px] font-bold tracking-tight text-[var(--text)] sm:text-xl lg:text-2xl">
-          <span className="min-[420px]:hidden">Medal Warna</span>
+          <span className="min-[420px]:hidden">{compactTitle}</span>
           <span className="hidden min-[420px]:inline">{title}</span>
         </h1>
       </div>
@@ -47,11 +51,11 @@ export function TopbarView({
 
         <button
           type="button"
-          onClick={onOpenAdd}
+          onClick={onOpenPrimary}
           className="flex min-h-11 shrink-0 cursor-pointer items-center gap-1 rounded-xl bg-[var(--accent)] px-3 text-xs font-semibold text-[var(--on-accent)] hover:opacity-90 sm:gap-1.5 sm:px-4 sm:text-sm"
         >
           <Plus className="h-4 w-4 shrink-0" aria-hidden />
-          <span>Tambah</span>
+          <span>{primaryLabel}</span>
         </button>
       </div>
     </header>
