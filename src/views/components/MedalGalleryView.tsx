@@ -14,6 +14,7 @@ import {
   getCachedMedalCatalog,
   loadMedalCatalog,
   type MedalCatalog,
+  type MedalCatalogItem,
   type MedalKindFilter,
   type MedalTag,
 } from "../../models/medalCatalog.model";
@@ -22,8 +23,10 @@ const PAGE_SIZE = 60;
 
 interface MedalGalleryViewProps {
   currentMedalKey?: string | null;
+  addedMedalKeys?: Set<string>;
   busy: boolean;
-  onSelectMedal: (medalKey: string) => void;
+  onSelectMedal?: (medalKey: string) => void;
+  onSelectMedalItem?: (item: MedalCatalogItem) => void;
   onClose?: () => void;
   onRestoreDefault?: () => void;
   onRemovePhoto?: () => void;
@@ -31,8 +34,10 @@ interface MedalGalleryViewProps {
 
 export function MedalGalleryView({
   currentMedalKey,
+  addedMedalKeys,
   busy,
   onSelectMedal,
+  onSelectMedalItem,
   onClose,
   onRestoreDefault,
   onRemovePhoto,
@@ -435,22 +440,32 @@ export function MedalGalleryView({
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6">
             {displayedCatalog.map((item) => {
               const selected = currentMedalKey === item.icon;
+              const alreadyAdded = !selected && (addedMedalKeys?.has(item.icon) ?? false);
               return (
                 <button
                   key={item.icon}
                   type="button"
-                  disabled={busy}
+                  disabled={busy || alreadyAdded}
                   aria-pressed={selected}
-                  title={item.trait ? `${item.name}\n${item.trait}` : item.name}
-                  onClick={() => onSelectMedal(item.icon)}
-                  className={`relative flex flex-col items-center gap-1 rounded-[12px] border p-2 text-center transition-colors ${
+                  title={
+                    alreadyAdded
+                      ? `${item.name} (sudah ada di tracking)`
+                      : item.trait
+                        ? `${item.name}\n${item.trait}`
+                        : item.name
+                  }
+                  onClick={() => {
+                    if (onSelectMedalItem) onSelectMedalItem(item);
+                    else onSelectMedal?.(item.icon);
+                  }}
+                  className={`relative flex cursor-pointer flex-col items-center gap-1 rounded-xl border p-2 text-center transition-colors disabled:cursor-not-allowed disabled:opacity-55 ${
                     selected
                       ? "border-[var(--accent)] bg-[var(--accent-soft)]"
-                      : "border-[var(--border)] bg-[var(--surface2)]/50 hover:border-[var(--border-hover)]"
+                      : "border-[var(--border)] bg-[var(--surface2)]/60 hover:border-[var(--border-hover)]"
                   }`}
                 >
                   {item.event && (
-                    <span className="absolute left-1 top-1 rounded bg-[var(--craft-soft)] px-1 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-[var(--craft)]">
+                    <span className="absolute left-1 top-1 rounded bg-[var(--craft-soft)] px-1 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--craft)]">
                       Ev
                     </span>
                   )}
@@ -472,6 +487,11 @@ export function MedalGalleryView({
                       className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--on-accent)]"
                     >
                       <Check className="h-3 w-3" aria-hidden />
+                    </span>
+                  )}
+                  {alreadyAdded && (
+                    <span className="absolute right-1 top-1 rounded bg-[var(--sidebar)] px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                      Ada
                     </span>
                   )}
                 </button>

@@ -10,16 +10,17 @@ import {
   getDisplayPhoto,
   getProgressPercent,
   getSisaText,
-  isRoundMedalDisplay,
   isTargetReached,
   MAX_PIECES,
   type Character,
 } from "../../models/character.model";
+import type { MedalCatalogItem } from "../../models/medalCatalog.model";
 import { getTagColor, type TagWithCount } from "../../models/tag.model";
 import { PiecesControlView } from "./PiecesControlView";
 
 interface CharacterCardViewProps {
   character: Character;
+  catalogItem?: MedalCatalogItem;
   tags: TagWithCount[];
   sorting: boolean;
   dragging: boolean;
@@ -32,12 +33,13 @@ interface CharacterCardViewProps {
   onMoveUp: () => void;
   onMoveDown: () => void;
   onPiecesChange: (pieces: number) => void;
-  onEditPhoto: () => void;
+  onChangeMedal: () => void;
   onOpenEdit: () => void;
 }
 
 export function CharacterCardView({
   character: c,
+  catalogItem,
   tags,
   sorting,
   dragging,
@@ -50,11 +52,11 @@ export function CharacterCardView({
   onMoveUp,
   onMoveDown,
   onPiecesChange,
-  onEditPhoto,
+  onChangeMedal,
   onOpenEdit,
 }: CharacterCardViewProps) {
+  const displayName = catalogItem?.name ?? c.name;
   const photo = getDisplayPhoto(c);
-  const roundMedal = isRoundMedalDisplay(c);
   const sisaText = getSisaText(c);
   const progress = getProgressPercent(c);
   const reached = isTargetReached(c);
@@ -64,22 +66,18 @@ export function CharacterCardView({
   const photoEl = photo ? (
     <img
       src={photo}
-      alt={`Foto ${c.name}`}
-      width={450}
-      height={450}
+      alt={`Ikon ${displayName}`}
+      width={64}
+      height={64}
       loading="lazy"
-      className={`h-12 w-12 shrink-0 rounded-[12px] sm:h-14 sm:w-14 ${
-        roundMedal
-          ? "object-contain p-0.5"
-          : "border border-[var(--border)] object-cover"
-      }`}
+      className="h-12 w-12 shrink-0 rounded-[12px] object-contain p-0.5 sm:h-14 sm:w-14"
     />
   ) : (
     <span
       aria-hidden
       className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[12px] border border-[var(--border)] bg-[var(--surface2)] text-base font-semibold text-[var(--dim)] sm:h-14 sm:w-14 sm:text-lg"
     >
-      {c.name.trim().charAt(0).toUpperCase() || "?"}
+      {displayName.trim().charAt(0).toUpperCase() || "?"}
     </span>
   );
 
@@ -106,7 +104,7 @@ export function CharacterCardView({
         {sorting && (
           <button
             type="button"
-            aria-label={`Geser untuk memindahkan ${c.name}`}
+            aria-label={`Geser untuk memindahkan ${displayName}`}
             onPointerDown={onDragStart}
             onPointerMove={onDragMove}
             onPointerUp={onDragEnd}
@@ -123,9 +121,9 @@ export function CharacterCardView({
         ) : (
           <button
             type="button"
-            onClick={onEditPhoto}
-            aria-label={`Edit foto ${c.name}`}
-            className="group/photo relative h-12 w-12 shrink-0 self-start overflow-hidden rounded-[12px] sm:h-14 sm:w-14"
+            onClick={onChangeMedal}
+            aria-label={`Ganti medal ${displayName}`}
+            className="group/photo relative h-12 w-12 shrink-0 cursor-pointer self-start overflow-hidden rounded-[12px] sm:h-14 sm:w-14"
           >
             {photoEl}
             <span
@@ -140,7 +138,7 @@ export function CharacterCardView({
         {sorting ? (
           <div className="min-w-0 flex-1 py-0.5">
             <h3 className="text-[15px] font-semibold leading-snug tracking-[-0.01em] text-[var(--text)]">
-              {c.name}
+              {displayName}
             </h3>
             <p className="num mt-0.5 text-[13px] text-[var(--dim)]">
               {scoreLine}
@@ -150,14 +148,19 @@ export function CharacterCardView({
           <button
             type="button"
             onClick={onOpenEdit}
-            aria-label={`Edit ${c.name}`}
-            className="-m-1 flex min-h-14 min-w-0 flex-1 flex-col items-start justify-center rounded-[10px] p-1 text-left"
+            aria-label={`Edit ${displayName}`}
+            className="-m-1 flex min-h-14 min-w-0 flex-1 cursor-pointer flex-col items-start justify-center rounded-[10px] p-1 text-left"
           >
             <span className="flex w-full items-start justify-between gap-2">
               <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                 <span className="text-sm font-bold leading-snug tracking-[-0.01em] text-[var(--text)] sm:text-[15px]">
-                  {c.name}
+                  {displayName}
                 </span>
+                {catalogItem?.event && (
+                  <span className="shrink-0 rounded bg-[var(--surface2)] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[var(--dim)]">
+                    Ev
+                  </span>
+                )}
                 {readyToCraft && (
                   <span className="shrink-0 rounded-full bg-[var(--craft-fill)]/18 px-2 py-0.5 text-[11px] font-bold text-[var(--craft)]">
                     Siap craft
@@ -226,7 +229,7 @@ export function CharacterCardView({
               type="button"
               disabled={isFirst}
               onClick={onMoveUp}
-              aria-label={`Naikkan ${c.name}`}
+              aria-label={`Naikkan ${displayName}`}
               className="flex min-h-11 items-center gap-0.5 rounded-[8px] px-2 text-[13px] font-medium text-[var(--dim)] hover:bg-[var(--surface2)] disabled:opacity-30"
             >
               <ChevronUp className="h-4 w-4" aria-hidden /> Naik
@@ -235,7 +238,7 @@ export function CharacterCardView({
               type="button"
               disabled={isLast}
               onClick={onMoveDown}
-              aria-label={`Turunkan ${c.name}`}
+              aria-label={`Turunkan ${displayName}`}
               className="flex min-h-11 items-center gap-0.5 rounded-[8px] px-2 text-[13px] font-medium text-[var(--dim)] hover:bg-[var(--surface2)] disabled:opacity-30"
             >
               <ChevronDown className="h-4 w-4" aria-hidden /> Turun
@@ -268,7 +271,7 @@ export function CharacterCardView({
           <PiecesControlView
             value={c.pieces}
             onChange={onPiecesChange}
-            label={`Kepingan ${c.name}`}
+            label={`Kepingan ${displayName}`}
             compact
           />
         </div>

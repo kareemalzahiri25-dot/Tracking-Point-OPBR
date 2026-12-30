@@ -23,7 +23,7 @@ export function TopbarView({
   onOpenAdd,
 }: TopbarViewProps) {
   return (
-    <header className="pt-safe flex shrink-0 items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 sm:gap-3 sm:px-4 sm:py-3 lg:px-0 lg:pt-0 lg:pb-4">
+    <header className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--border)] bg-[var(--surface)] px-3.5 pt-[calc(env(safe-area-inset-top,0px)+0.75rem)] pb-3 sm:gap-3 sm:px-4 lg:px-0 lg:pt-0 lg:pb-4">
       <div className="flex min-w-0 items-center gap-2">
         <button
           type="button"

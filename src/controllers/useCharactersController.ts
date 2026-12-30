@@ -4,7 +4,6 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
 } from "react";
-import { DEFAULT_MEDAL_KEY_BY_ID } from "../assets/medals/library";
 import {
   applySortOrderSlots,
   getCharacterSummary,
@@ -17,6 +16,10 @@ import {
   type FilterState,
   type SortOption,
 } from "../models/character.model";
+import type {
+  MedalCatalogIndex,
+  MedalCatalogItem,
+} from "../models/medalCatalog.model";
 import {
   loadDatabase,
   resolveTagsForCharacter,
@@ -27,6 +30,7 @@ import type { ToastKind } from "./useToastController";
 
 export function useCharactersController(
   showNotice: (msg: string, kind?: ToastKind) => void,
+  catalogIndex: MedalCatalogIndex,
 ) {
   const [db, setDb] = useState<AppDatabase>(() => loadDatabase());
   const [search, setSearch] = useState("");
@@ -51,6 +55,28 @@ export function useCharactersController(
     saveDatabase(next);
     setDb(next);
   };
+
+  const getCatalogItem = (c: Character): MedalCatalogItem | undefined => {
+    if (c.medalKey) {
+      const byKey = catalogIndex.byIcon.get(c.medalKey);
+      if (byKey) return byKey;
+    }
+    if (c.catalogId != null) {
+      return catalogIndex.byId.get(c.catalogId);
+    }
+    return undefined;
+  };
+
+  const getDisplayName = (c: Character): string =>
+    getCatalogItem(c)?.name ?? c.name;
+
+  const addedMedalKeys = useMemo(() => {
+    const set = new Set<string>();
+    for (const c of db.characters) {
+      if (c.medalKey) set.add(c.medalKey);
+    }
+    return set;
+  }, [db.characters]);
 
   const summary = useMemo(
     () => getCharacterSummary(db.characters),
@@ -87,11 +113,27 @@ export function useCharactersController(
       ) {
         return false;
       }
-      if (query && !c.name.toLowerCase().includes(query)) return false;
+      if (query) {
+        const item = getCatalogItem(c);
+        const officialTagNames = item
+          ? item.tags
+              .map((tid) => catalogIndex.tagById.get(tid)?.name ?? "")
+              .join(" ")
+          : "";
+        const hay = [
+          item?.name ?? c.name,
+          item?.id ?? c.catalogId ?? "",
+          item?.char ?? "",
+          officialTagNames,
+        ]
+          .join(" ")
+          .toLowerCase();
+        if (!hay.includes(query)) return false;
+      }
       return true;
     });
 
-    const sorted = sortCharacters(filtered, sortBy);
+    const sorted = sortCharacters(filtered, sortBy, getDisplayName);
 
     if (!dragOrder || sortBy !== "manual") return sorted;
     const byId = new Map(sorted.map((c) => [c.id, c]));
@@ -99,7 +141,7 @@ export function useCharactersController(
       .map((id) => byId.get(id))
       .filter((c): c is Character => c != null);
     return ordered.length === sorted.length ? ordered : sorted;
-  }, [db.characters, search, effectiveFilter, sortBy, dragOrder]);
+  }, [db.characters, search, effectiveFilter, sortBy, dragOrder, catalogIndex]);
 
   const setSortBy = (next: SortOption) => {
     setSortByState(next);
@@ -108,39 +150,43 @@ export function useCharactersController(
     }
   };
 
-  const addCharacter = (values: CharacterFormValues) => {
-    const { tags, nextTagId, resolvedTagIds } = resolveTagsForCharacter(
-      db,
-      values.tagIds,
-      values.newTags,
+  const addMedalFromCatalog = (item: MedalCatalogItem) => {
+    const duplicate = db.characters.find(
+      (c) => c.medalKey === item.icon || c.catalogId === item.id,
     );
+    if (duplicate) {
+      setAdding(false);
+      showNotice(`${item.name} sudah ada di daftar tracking.`);
+      return;
+    }
+
     const maxSort = db.characters.reduce(
       (max, c) => Math.max(max, c.sortOrder),
       -1,
     );
+    const initialTagIds =
+      effectiveFilter.kind === "tag" ? [effectiveFilter.id] : [];
+
     const newChar: Character = {
       id: db.nextCharacterId,
-      name: values.name.trim(),
-      target: values.target,
-      score: values.score,
-      pieces: values.pieces,
-      photoDataUrl: values.photoDataUrl,
-      medalKey: values.photoDataUrl ? null : (values.medalKey ?? null),
-      photoHidden: false,
-      hasDefaultPhoto: false,
-      tagIds: resolvedTagIds,
+      catalogId: item.id,
+      medalKey: item.icon,
+      name: item.name,
+      target: null,
+      score: null,
+      pieces: 0,
+      tagIds: initialTagIds,
       sortOrder: maxSort + 1,
       updatedAt: Date.now(),
     };
 
     persist({
+      ...db,
       characters: [...db.characters, newChar],
-      tags,
       nextCharacterId: db.nextCharacterId + 1,
-      nextTagId,
     });
     setAdding(false);
-    showNotice(`${newChar.name} ditambahkan.`);
+    showNotice(`${item.name} ditambahkan. Ketuk kartu untuk atur target & tag.`);
   };
 
   const updateCharacter = (id: number, values: CharacterFormValues) => {
@@ -149,11 +195,12 @@ export function useCharactersController(
       values.tagIds,
       values.newTags,
     );
+    const targetChar = db.characters.find((c) => c.id === id);
+    const displayName = targetChar ? getDisplayName(targetChar) : "Medal";
     const nextChars = db.characters.map((c) =>
       c.id === id
         ? {
             ...c,
-            name: values.name.trim(),
             target: values.target,
             score: values.score,
             pieces: values.pieces,
@@ -170,12 +217,12 @@ export function useCharactersController(
       nextTagId,
     });
     setEditingId(null);
-    showNotice(`Catatan ${values.name.trim()} tersimpan.`);
+    showNotice(`Catatan ${displayName} tersimpan.`);
   };
 
   const deleteCharacter = (id: number) => {
-    const targetName =
-      db.characters.find((c) => c.id === id)?.name ?? "Karakter";
+    const target = db.characters.find((c) => c.id === id);
+    const targetName = target ? getDisplayName(target) : "Medal";
     persist({
       ...db,
       characters: db.characters.filter((c) => c.id !== id),
@@ -185,8 +232,8 @@ export function useCharactersController(
   };
 
   const setPieces = (id: number, pieces: number) => {
-    const targetName =
-      db.characters.find((c) => c.id === id)?.name ?? "Medal";
+    const target = db.characters.find((c) => c.id === id);
+    const targetName = target ? getDisplayName(target) : "Medal";
     try {
       persist({
         ...db,
@@ -209,85 +256,30 @@ export function useCharactersController(
     }
   };
 
-  const setCharacterPhoto = (id: number, photoDataUrl: string) => {
-    const targetName =
-      db.characters.find((c) => c.id === id)?.name ?? "Karakter";
-    persist({
-      ...db,
-      characters: db.characters.map((c) =>
-        c.id === id
-          ? {
-              ...c,
-              photoDataUrl,
-              medalKey: null,
-              photoHidden: false,
-              updatedAt: Date.now(),
-            }
-          : c,
-      ),
-    });
-    showNotice(`Foto ${targetName} tersimpan.`);
-  };
+  const setCharacterMedal = (id: number, item: MedalCatalogItem) => {
+    const duplicate = db.characters.find(
+      (c) => c.id !== id && (c.medalKey === item.icon || c.catalogId === item.id),
+    );
+    if (duplicate) {
+      showNotice(`${item.name} sudah ada di daftar tracking.`, "error");
+      return;
+    }
 
-  const setCharacterMedal = (id: number, medalKey: string) => {
-    const targetName =
-      db.characters.find((c) => c.id === id)?.name ?? "Karakter";
     persist({
       ...db,
       characters: db.characters.map((c) =>
         c.id === id
           ? {
               ...c,
-              photoDataUrl: null,
-              medalKey,
-              photoHidden: false,
+              catalogId: item.id,
+              medalKey: item.icon,
+              name: item.name,
               updatedAt: Date.now(),
             }
           : c,
       ),
     });
-    showNotice(`Gambar medal ${targetName} diperbarui.`);
-  };
-
-  const restoreDefaultPhoto = (id: number) => {
-    const targetName =
-      db.characters.find((c) => c.id === id)?.name ?? "Karakter";
-    const defaultMedal = DEFAULT_MEDAL_KEY_BY_ID[id] ?? null;
-    persist({
-      ...db,
-      characters: db.characters.map((c) =>
-        c.id === id
-          ? {
-              ...c,
-              photoDataUrl: null,
-              medalKey: defaultMedal,
-              photoHidden: false,
-              updatedAt: Date.now(),
-            }
-          : c,
-      ),
-    });
-    showNotice(`Foto awal ${targetName} dikembalikan.`);
-  };
-
-  const removeCharacterPhoto = (id: number) => {
-    const targetName =
-      db.characters.find((c) => c.id === id)?.name ?? "Karakter";
-    persist({
-      ...db,
-      characters: db.characters.map((c) =>
-        c.id === id
-          ? {
-              ...c,
-              photoDataUrl: null,
-              medalKey: null,
-              photoHidden: true,
-              updatedAt: Date.now(),
-            }
-          : c,
-      ),
-    });
-    showNotice(`Foto ${targetName} dihapus.`);
+    showNotice(`Medal diganti ke ${item.name}.`);
   };
 
   const commitReorder = (orderedIds: number[]) => {
@@ -334,7 +326,7 @@ export function useCharactersController(
     else if (e.clientY > window.innerHeight - 90) window.scrollBy(0, 14);
 
     const others = drag.order.filter((id) => id !== drag.id);
-    const twoCol = window.innerWidth >= 1024;
+    const twoCol = window.innerWidth >= 1280;
     let insertAt = others.length;
 
     for (let i = 0; i < others.length; i++) {
@@ -419,6 +411,9 @@ export function useCharactersController(
     setDb,
     characters: db.characters,
     visibleCharacters,
+    addedMedalKeys,
+    getCatalogItem,
+    getDisplayName,
     summary,
     search,
     setSearch,
@@ -448,13 +443,10 @@ export function useCharactersController(
     onDragMove,
     onDragEnd,
     moveCard,
-    addCharacter,
+    addMedalFromCatalog,
     updateCharacter,
     deleteCharacter,
     setPieces,
-    setCharacterPhoto,
     setCharacterMedal,
-    restoreDefaultPhoto,
-    removeCharacterPhoto,
   };
 }

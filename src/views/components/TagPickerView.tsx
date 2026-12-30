@@ -57,7 +57,7 @@ export function TagPickerView({
   return (
     <div>
       <span className="mb-1 block text-[13px] font-medium text-[var(--dim)]">
-        Tag (boleh lebih dari satu)
+        Tag mandiri (opsional)
       </span>
 
       {tags.length === 0 && pendingNew.length === 0 && (

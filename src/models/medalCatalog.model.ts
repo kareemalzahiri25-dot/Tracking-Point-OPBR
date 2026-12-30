@@ -80,6 +80,35 @@ export interface MedalFilterState {
   tagIds: number[];
 }
 
+export interface MedalCatalogIndex {
+  byIcon: Map<string, MedalCatalogItem>;
+  byId: Map<number, MedalCatalogItem>;
+  tagById: Map<number, MedalTag>;
+}
+
+export function getMedalIconSrc(iconKey: string | null | undefined): string | null {
+  if (!iconKey) return null;
+  return `/medal-assets/medals/${iconKey}.webp`;
+}
+
+export function buildCatalogIndex(catalog: MedalCatalog | null): MedalCatalogIndex {
+  const byIcon = new Map<string, MedalCatalogItem>();
+  const byId = new Map<number, MedalCatalogItem>();
+  const tagById = new Map<number, MedalTag>();
+
+  if (catalog) {
+    for (const item of catalog.medals) {
+      byIcon.set(item.icon, item);
+      byId.set(item.id, item);
+    }
+    for (const tag of catalog.tags) {
+      tagById.set(tag.id, tag);
+    }
+  }
+
+  return { byIcon, byId, tagById };
+}
+
 export function filterCatalogMedals(
   medals: MedalCatalogItem[],
   affectTypes: MedalAffectType[],

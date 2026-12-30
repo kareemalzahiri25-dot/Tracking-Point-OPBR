@@ -1,30 +1,27 @@
-import { getMedalSrc } from "../assets/medals/library";
-import { DEFAULT_PHOTOS, isDefaultMedalId } from "../assets/photos";
+import { getMedalIconSrc } from "./medalCatalog.model";
 import type { NewTagInput } from "./tag.model";
 
 export interface Character {
   id: number;
+  /** ID resmi medal dari medals-catalog.json. */
+  catalogId: number | null;
+  /** Key ikon resmi medal (mis. img_icon_medal_310200351). */
+  medalKey: string | null;
+  /** Snapshot nama resmi saat ditambahkan (fallback sebelum katalog termuat). */
   name: string;
   target: number | null;
   score: number | null;
   pieces: number;
-  photoDataUrl: string | null;
-  /** Referensi ke gambar medal reusable di MEDAL_LIBRARY (opsional). */
-  medalKey?: string | null;
-  photoHidden: boolean;
-  hasDefaultPhoto: boolean;
+  /** Tag mandiri buatan pengguna (tidak menimpa tag resmi katalog). */
   tagIds: number[];
   sortOrder: number;
   updatedAt?: number;
 }
 
 export interface CharacterFormValues {
-  name: string;
   target: number | null;
   score: number | null;
   pieces: number;
-  photoDataUrl: string | null;
-  medalKey?: string | null;
   tagIds: number[];
   newTags: NewTagInput[];
 }
@@ -54,7 +51,6 @@ export const SORT_OPTIONS: { value: SortOption; label: string }[] = [
   { value: "name", label: "Nama A–Z" },
 ];
 
-export const MAX_CHARACTER_NAME_LENGTH = 80;
 export const MAX_PIECES = 3;
 
 export function formatNumber(n: number | null | undefined): string {
@@ -123,11 +119,16 @@ export function getCharacterSummary(chars: Character[]): CharacterSummary {
 export function sortCharacters(
   chars: Character[],
   sortBy: SortOption,
+  getDisplayName?: (c: Character) => string,
 ): Character[] {
   if (sortBy === "manual") return chars;
   const copy = [...chars];
   if (sortBy === "name") {
-    return copy.sort((a, b) => a.name.localeCompare(b.name, "id"));
+    return copy.sort((a, b) => {
+      const na = getDisplayName ? getDisplayName(a) : a.name;
+      const nb = getDisplayName ? getDisplayName(b) : b.name;
+      return na.localeCompare(nb, "id");
+    });
   }
   if (sortBy === "ready") {
     return copy.sort((a, b) => {
@@ -151,22 +152,7 @@ export function sortCharacters(
 }
 
 export function getDisplayPhoto(c: Character): string | null {
-  if (c.photoDataUrl) return c.photoDataUrl;
-  if (!c.photoHidden && c.medalKey) {
-    const medalSrc = getMedalSrc(c.medalKey);
-    if (medalSrc) return medalSrc;
-  }
-  if (!c.photoHidden && c.hasDefaultPhoto) {
-    return DEFAULT_PHOTOS[c.id] ?? null;
-  }
-  return null;
-}
-
-/** True bila foto yang sedang tampil adalah ikon medal bulat transparan (cocok pakai object-contain). */
-export function isRoundMedalDisplay(c: Character): boolean {
-  if (c.photoDataUrl || c.photoHidden) return false;
-  if (c.medalKey && getMedalSrc(c.medalKey)) return true;
-  return c.hasDefaultPhoto && isDefaultMedalId(c.id);
+  return getMedalIconSrc(c.medalKey);
 }
 
 /**

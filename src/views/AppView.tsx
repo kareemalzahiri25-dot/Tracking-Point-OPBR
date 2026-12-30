@@ -1,10 +1,14 @@
-import { useState } from "react";
-import { DEFAULT_MEDAL_KEY_BY_ID } from "../assets/medals/library";
+import { useEffect, useMemo, useState } from "react";
 import { useCharactersController } from "../controllers/useCharactersController";
 import { useTagsController } from "../controllers/useTagsController";
 import { useThemeController } from "../controllers/useThemeController";
 import { useToastController } from "../controllers/useToastController";
-import { getDisplayPhoto, isRoundMedalDisplay } from "../models/character.model";
+import {
+  buildCatalogIndex,
+  getCachedMedalCatalog,
+  loadMedalCatalog,
+  type MedalCatalog,
+} from "../models/medalCatalog.model";
 import type { TagWithCount } from "../models/tag.model";
 import { CharacterCardView } from "./components/CharacterCardView";
 import { CharacterFormView } from "./components/CharacterFormView";
@@ -30,9 +34,29 @@ function loadInitialCollapsed(): boolean {
 export function AppView() {
   const { theme, toggleTheme } = useThemeController();
   const { notice, showNotice } = useToastController();
-  const charCtrl = useCharactersController(showNotice);
+  const [catalog, setCatalog] = useState<MedalCatalog | null>(() =>
+    getCachedMedalCatalog(),
+  );
+
+  useEffect(() => {
+    let active = true;
+    if (!catalog) {
+      loadMedalCatalog()
+        .then((data) => {
+          if (active) setCatalog(data);
+        })
+        .catch(() => {
+          // fallback nama snapshot tetap tampil jika katalog belum berhasil dimuat
+        });
+    }
+    return () => {
+      active = false;
+    };
+  }, [catalog]);
+
+  const catalogIndex = useMemo(() => buildCatalogIndex(catalog), [catalog]);
+  const charCtrl = useCharactersController(showNotice, catalogIndex);
   const tagCtrl = useTagsController(charCtrl.db, charCtrl.setDb);
-  const [addPhotoEditorOpen, setAddPhotoEditorOpen] = useState(false);
   const [activePage, setActivePage] = useState<AppPage>("tracking");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(
@@ -145,6 +169,7 @@ export function AppView() {
                   <CharacterCardView
                     key={c.id}
                     character={c}
+                    catalogItem={charCtrl.getCatalogItem(c)}
                     tags={c.tagIds
                       .map((id) => tagCtrl.tagsById.get(id))
                       .filter((t): t is TagWithCount => t != null)}
@@ -159,7 +184,7 @@ export function AppView() {
                     onMoveUp={() => charCtrl.moveCard(c.id, -1)}
                     onMoveDown={() => charCtrl.moveCard(c.id, 1)}
                     onPiecesChange={(pieces) => charCtrl.setPieces(c.id, pieces)}
-                    onEditPhoto={() => charCtrl.setPhotoEditingId(c.id)}
+                    onChangeMedal={() => charCtrl.setPhotoEditingId(c.id)}
                     onOpenEdit={() => charCtrl.setEditingId(c.id)}
                   />
                 ))
@@ -172,47 +197,28 @@ export function AppView() {
       <ToastView notice={notice} />
 
       {charCtrl.adding && (
-        <ModalSheetView
-          title="Tambah karakter"
-          onClose={() => {
-            setAddPhotoEditorOpen(false);
-            charCtrl.setAdding(false);
-          }}
-          disableEscape={addPhotoEditorOpen}
-        >
-          <CharacterFormView
-            formLabel="Tambah karakter"
-            submitLabel="Tambah"
-            tags={tagCtrl.tags}
-            initialTagIds={
-              charCtrl.filter.kind === "tag" ? [charCtrl.filter.id] : []
-            }
-            onCancel={() => {
-              setAddPhotoEditorOpen(false);
-              charCtrl.setAdding(false);
-            }}
-            onPhotoEditorOpenChange={setAddPhotoEditorOpen}
-            onSubmit={(values) => {
-              setAddPhotoEditorOpen(false);
-              charCtrl.addCharacter(values);
-            }}
-          />
-        </ModalSheetView>
+        <PhotoEditorModalView
+          title="Pilih Medal dari Katalog"
+          addedMedalKeys={charCtrl.addedMedalKeys}
+          onClose={() => charCtrl.setAdding(false)}
+          onSelectMedalItem={(item) => charCtrl.addMedalFromCatalog(item)}
+        />
       )}
 
       {charCtrl.editingCharacter && (
         <ModalSheetView
-          title={`Edit ${charCtrl.editingCharacter.name}`}
+          title={charCtrl.getDisplayName(charCtrl.editingCharacter)}
           onClose={() => charCtrl.setEditingId(null)}
           disableEscape={charCtrl.photoCharacter != null}
         >
           <CharacterFormView
-            formLabel={`Edit ${charCtrl.editingCharacter.name}`}
+            formLabel={`Edit ${charCtrl.getDisplayName(charCtrl.editingCharacter)}`}
             submitLabel="Simpan"
-            initial={charCtrl.editingCharacter}
+            character={charCtrl.editingCharacter}
+            catalogItem={charCtrl.getCatalogItem(charCtrl.editingCharacter)}
+            catalogTagById={catalogIndex.tagById}
             tags={tagCtrl.tags}
-            currentPhoto={getDisplayPhoto(charCtrl.editingCharacter)}
-            onEditPhoto={() =>
+            onChangeMedal={() =>
               charCtrl.setPhotoEditingId(charCtrl.editingCharacter!.id)
             }
             onCancel={() => charCtrl.setEditingId(null)}
@@ -228,7 +234,7 @@ export function AppView() {
 
       {charCtrl.managingTags && (
         <ModalSheetView
-          title="Atur tag"
+          title="Atur tag mandiri"
           onClose={() => charCtrl.setManagingTags(false)}
         >
           <TagManagerView
@@ -243,29 +249,12 @@ export function AppView() {
 
       {charCtrl.photoCharacter && (
         <PhotoEditorModalView
-          name={charCtrl.photoCharacter.name}
-          currentPhoto={getDisplayPhoto(charCtrl.photoCharacter)}
+          name={charCtrl.getDisplayName(charCtrl.photoCharacter)}
           currentMedalKey={charCtrl.photoCharacter.medalKey}
-          isRoundMedal={isRoundMedalDisplay(charCtrl.photoCharacter)}
-          canRestoreDefault={
-            charCtrl.photoCharacter.hasDefaultPhoto &&
-            (charCtrl.photoCharacter.photoDataUrl != null ||
-              charCtrl.photoCharacter.photoHidden ||
-              (charCtrl.photoCharacter.medalKey ?? null) !==
-                (DEFAULT_MEDAL_KEY_BY_ID[charCtrl.photoCharacter.id] ?? null))
-          }
+          addedMedalKeys={charCtrl.addedMedalKeys}
           onClose={() => charCtrl.setPhotoEditingId(null)}
-          onSavePhoto={(dataUrl) =>
-            charCtrl.setCharacterPhoto(charCtrl.photoCharacter!.id, dataUrl)
-          }
-          onSelectMedal={(key) =>
-            charCtrl.setCharacterMedal(charCtrl.photoCharacter!.id, key)
-          }
-          onRestoreDefault={() =>
-            charCtrl.restoreDefaultPhoto(charCtrl.photoCharacter!.id)
-          }
-          onRemovePhoto={() =>
-            charCtrl.removeCharacterPhoto(charCtrl.photoCharacter!.id)
+          onSelectMedalItem={(item) =>
+            charCtrl.setCharacterMedal(charCtrl.photoCharacter!.id, item)
           }
         />
       )}

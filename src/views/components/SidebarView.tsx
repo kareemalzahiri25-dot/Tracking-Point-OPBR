@@ -90,7 +90,7 @@ export function SidebarView({
                 alt="Logo Tracking Medal Warna OPBR"
                 width={56}
                 height={56}
-                className="h-full w-full object-cover"
+                className="h-full w-full object-contain p-1"
               />
             </div>
 
@@ -233,7 +233,7 @@ export function SidebarView({
             className="absolute inset-0 bg-[#03122c]/55 backdrop-blur-[2px]"
             onClick={onCloseMobile}
           />
-          <aside className="pt-safe pb-safe relative flex h-full w-[min(280px,82vw)] select-none flex-col justify-between overflow-hidden border-r border-[var(--sidebar-border)] bg-[var(--sidebar)] py-5 text-white shadow-2xl">
+          <aside className="relative flex h-full w-[min(280px,82vw)] select-none flex-col justify-between overflow-hidden border-r border-[var(--sidebar-border)] bg-[var(--sidebar)] pt-[calc(env(safe-area-inset-top,0px)+1.25rem)] pb-[calc(env(safe-area-inset-bottom,0px)+1.25rem)] text-white shadow-2xl">
             {renderNavAndBrand(true)}
           </aside>
         </div>

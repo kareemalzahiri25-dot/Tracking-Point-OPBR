@@ -76,10 +76,10 @@ export function FilterBarView({
             aria-hidden
           />
           <input
-            aria-label="Cari nama karakter"
+            aria-label="Cari nama, ID, atau tag medal"
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Cari nama karakter…"
+            placeholder="Cari nama, ID, atau tag medal…"
             className="min-h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface2)] py-2.5 pl-10 pr-11 text-[15px] placeholder:text-[var(--dim)] hover:border-[var(--border-hover)]"
           />
           {search && (
