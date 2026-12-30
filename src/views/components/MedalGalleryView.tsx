@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Check,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ChevronUp,
   RotateCcw,
   Search,
@@ -55,7 +57,8 @@ export function MedalGalleryView({
   const [tagPanelOpen, setTagPanelOpen] = useState(false);
   const [activeCategory, setActiveCategory] = useState<number>(1);
   const [tagSearch, setTagSearch] = useState("");
-  const [visibleLimit, setVisibleLimit] = useState(PAGE_SIZE);
+  const [currentPage, setCurrentPage] = useState(1);
+  const gridScrollRef = useRef<HTMLDivElement>(null);
 
   const fetchCatalog = () => {
     setLoading(true);
@@ -81,7 +84,7 @@ export function MedalGalleryView({
 
   // Reset pagination whenever filters change
   useEffect(() => {
-    setVisibleLimit(PAGE_SIZE);
+    setCurrentPage(1);
   }, [query, kind, affectTypeId, selectedTagIds]);
 
   const tagsById = useMemo(() => {
@@ -156,8 +159,32 @@ export function MedalGalleryView({
     };
   }, [catalog]);
 
-  const displayedCatalog = filteredCatalog.slice(0, visibleLimit);
-  const remainingCount = filteredCatalog.length - displayedCatalog.length;
+  const totalPages = Math.max(1, Math.ceil(filteredCatalog.length / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const startIndex = (safePage - 1) * PAGE_SIZE;
+  const endIndex = Math.min(startIndex + PAGE_SIZE, filteredCatalog.length);
+  const displayedCatalog = filteredCatalog.slice(startIndex, endIndex);
+
+  const goToPage = (page: number) => {
+    const next = Math.max(1, Math.min(totalPages, page));
+    setCurrentPage(next);
+    gridScrollRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const pageNumbers = useMemo<(number | "ellipsis")[]>(() => {
+    if (totalPages <= 7) {
+      return Array.from({ length: totalPages }, (_, i) => i + 1);
+    }
+    const pages: (number | "ellipsis")[] = [1];
+    const windowStart = Math.max(2, safePage - 1);
+    const windowEnd = Math.min(totalPages - 1, safePage + 1);
+
+    if (windowStart > 2) pages.push("ellipsis");
+    for (let p = windowStart; p <= windowEnd; p++) pages.push(p);
+    if (windowEnd < totalPages - 1) pages.push("ellipsis");
+    pages.push(totalPages);
+    return pages;
+  }, [totalPages, safePage]);
 
   return (
     <div className="pb-5">
@@ -382,7 +409,9 @@ export function MedalGalleryView({
             ? "Memuat katalog medal…"
             : error
               ? "Gagal memuat katalog"
-              : `Menampilkan ${displayedCatalog.length} dari ${filteredCatalog.length} medal`}
+              : filteredCatalog.length === 0
+                ? "Menampilkan 0 medal"
+                : `Menampilkan ${startIndex + 1}–${endIndex} dari ${filteredCatalog.length} medal (Hal. ${safePage}/${totalPages})`}
         </p>
       </div>
 
@@ -436,7 +465,10 @@ export function MedalGalleryView({
           </button>
         </div>
       ) : (
-        <div className="mt-2 max-h-[54dvh] overflow-y-auto pr-0.5">
+        <div
+          ref={gridScrollRef}
+          className="main-scroll mt-2 max-h-[54dvh] overflow-y-auto pr-1"
+        >
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6">
             {displayedCatalog.map((item) => {
               const selected = currentMedalKey === item.icon;
@@ -499,17 +531,57 @@ export function MedalGalleryView({
             })}
           </div>
 
-          {remainingCount > 0 && (
-            <div className="mt-3 flex justify-center">
+          {totalPages > 1 && (
+            <nav
+              aria-label="Navigasi halaman katalog medal"
+              className="mt-4 flex flex-wrap items-center justify-center gap-1.5 pb-1"
+            >
               <button
                 type="button"
-                onClick={() => setVisibleLimit((n) => n + PAGE_SIZE)}
-                className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-5 text-[13px] font-medium text-[var(--text)] hover:border-[var(--border-hover)] hover:bg-[var(--surface2)]"
+                disabled={safePage <= 1}
+                onClick={() => goToPage(safePage - 1)}
+                aria-label="Halaman sebelumnya"
+                className="flex min-h-10 min-w-10 cursor-pointer items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface2)] text-[var(--text)] hover:border-[var(--border-hover)] disabled:cursor-not-allowed disabled:opacity-40"
               >
-                Tampilkan {Math.min(PAGE_SIZE, remainingCount)} lagi (sisa{" "}
-                {remainingCount})
+                <ChevronLeft className="h-4 w-4" aria-hidden />
               </button>
-            </div>
+
+              {pageNumbers.map((item, idx) =>
+                item === "ellipsis" ? (
+                  <span
+                    key={`ellipsis-${idx}`}
+                    aria-hidden
+                    className="flex min-h-10 min-w-6 items-center justify-center text-xs text-[var(--dim)]"
+                  >
+                    …
+                  </span>
+                ) : (
+                  <button
+                    key={item}
+                    type="button"
+                    aria-current={item === safePage ? "page" : undefined}
+                    onClick={() => goToPage(item)}
+                    className={`num flex min-h-10 min-w-10 cursor-pointer items-center justify-center rounded-xl border px-2.5 text-xs font-semibold transition-colors ${
+                      item === safePage
+                        ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--on-accent)]"
+                        : "border-[var(--border)] bg-[var(--surface2)] text-[var(--text)] hover:border-[var(--border-hover)]"
+                    }`}
+                  >
+                    {item}
+                  </button>
+                ),
+              )}
+
+              <button
+                type="button"
+                disabled={safePage >= totalPages}
+                onClick={() => goToPage(safePage + 1)}
+                aria-label="Halaman berikutnya"
+                className="flex min-h-10 min-w-10 cursor-pointer items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface2)] text-[var(--text)] hover:border-[var(--border-hover)] disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <ChevronRight className="h-4 w-4" aria-hidden />
+              </button>
+            </nav>
           )}
         </div>
       )}

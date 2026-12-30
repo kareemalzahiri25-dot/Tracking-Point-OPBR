@@ -1,4 +1,4 @@
-import { Calendar, Menu, Plus, Tags } from "lucide-react";
+import { Menu, Plus, Tags } from "lucide-react";
 
 interface TopbarViewProps {
   title: string;
@@ -7,13 +7,6 @@ interface TopbarViewProps {
   onOpenTags: () => void;
   onOpenAdd: () => void;
 }
-
-const todayFormatted = new Intl.DateTimeFormat("id-ID", {
-  weekday: "long",
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-}).format(new Date());
 
 export function TopbarView({
   title,
@@ -41,11 +34,6 @@ export function TopbarView({
       </div>
 
       <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-        <div className="hidden items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-xs font-semibold text-[var(--text)] xl:flex">
-          <Calendar className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" aria-hidden />
-          <span className="num whitespace-nowrap">{todayFormatted}</span>
-        </div>
-
         <button
           type="button"
           onClick={onOpenTags}

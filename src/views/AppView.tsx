@@ -218,9 +218,6 @@ export function AppView() {
             catalogItem={charCtrl.getCatalogItem(charCtrl.editingCharacter)}
             catalogTagById={catalogIndex.tagById}
             tags={tagCtrl.tags}
-            onChangeMedal={() =>
-              charCtrl.setPhotoEditingId(charCtrl.editingCharacter!.id)
-            }
             onCancel={() => charCtrl.setEditingId(null)}
             onDelete={() =>
               charCtrl.deleteCharacter(charCtrl.editingCharacter!.id)

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { RefreshCw, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import {
   getDisplayPhoto,
   getSisaText,
@@ -11,7 +11,7 @@ import type {
   MedalCatalogItem,
   MedalTag,
 } from "../../models/medalCatalog.model";
-import type { NewTagInput, TagWithCount } from "../../models/tag.model";
+import type { TagWithCount } from "../../models/tag.model";
 import { NumFieldView } from "./NumFieldView";
 import { PiecesControlView } from "./PiecesControlView";
 import { TagPickerView } from "./TagPickerView";
@@ -23,7 +23,6 @@ interface CharacterFormViewProps {
   catalogItem?: MedalCatalogItem;
   catalogTagById: Map<number, MedalTag>;
   tags: TagWithCount[];
-  onChangeMedal: () => void;
   onCancel: () => void;
   onDelete: () => void;
   onSubmit: (values: CharacterFormValues) => void;
@@ -36,7 +35,6 @@ export function CharacterFormView({
   catalogItem,
   catalogTagById,
   tags,
-  onChangeMedal,
   onCancel,
   onDelete,
   onSubmit,
@@ -51,12 +49,10 @@ export function CharacterFormView({
   const [selectedTagIds, setSelectedTagIds] = useState<number[]>(
     character.tagIds,
   );
-  const [pendingNewTags, setPendingNewTags] = useState<NewTagInput[]>([]);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState("");
 
   const displayName = catalogItem?.name ?? character.name;
-  const displayId = catalogItem?.id ?? character.catalogId;
   const iconSrc = getDisplayPhoto(character);
   const officialTags = catalogItem
     ? catalogItem.tags
@@ -83,7 +79,7 @@ export function CharacterFormView({
             score: parseNumber(score),
             pieces,
             tagIds: selectedTagIds,
-            newTags: pendingNewTags,
+            newTags: [],
           });
         } catch (err) {
           setError(
@@ -94,7 +90,7 @@ export function CharacterFormView({
     >
       {/* Info resmi medal dari katalog (read-only) */}
       <div className="space-y-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface2)] p-3.5">
-        <div className="flex items-start gap-3">
+        <div className="flex items-center gap-3">
           {iconSrc ? (
             <img
               src={iconSrc}
@@ -112,39 +108,9 @@ export function CharacterFormView({
             </span>
           )}
 
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <p className="text-sm font-bold leading-snug text-[var(--text)]">
-                {displayName}
-              </p>
-              {catalogItem && (
-                <span
-                  className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
-                    catalogItem.event
-                      ? "bg-[var(--craft-soft)] text-[var(--craft)]"
-                      : "bg-[var(--card)] text-[var(--dim)]"
-                  }`}
-                >
-                  {catalogItem.event ? "Event" : "Normal"}
-                </span>
-              )}
-            </div>
-
-            {displayId != null && (
-              <p className="num mt-0.5 font-mono text-xs text-[var(--dim)]">
-                ID: {displayId}
-              </p>
-            )}
-
-            <button
-              type="button"
-              onClick={onChangeMedal}
-              className="mt-2 inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 py-1 text-xs font-semibold text-[var(--accent)] hover:border-[var(--border-hover)]"
-            >
-              <RefreshCw className="h-3.5 w-3.5" aria-hidden />
-              Ganti medal
-            </button>
-          </div>
+          <p className="min-w-0 flex-1 text-sm font-bold leading-snug text-[var(--text)]">
+            {displayName}
+          </p>
         </div>
 
         {catalogItem?.trait && (
@@ -199,8 +165,6 @@ export function CharacterFormView({
         tags={tags}
         selectedIds={selectedTagIds}
         onSelectedChange={setSelectedTagIds}
-        pendingNew={pendingNewTags}
-        onPendingChange={setPendingNewTags}
       />
 
       {error && (
